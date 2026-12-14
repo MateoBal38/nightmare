@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+/* Plein écran, sans scroll */
+html,
+body,
+#game {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}

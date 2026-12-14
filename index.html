@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" href="data:," />
+    <title>Escape game</title>
+  </head>
+  <body class="bg-black text-white">
+    <!-- Toutes les scènes s'affichent ici -->
+    <div id="game" class="flex items-center justify-center"></div>
+
+    <!-- Inventaire : petit carré fixé en haut à droite -->
+    <div
+      id="inventory"
+      class="fixed top-4 right-4 z-40 grid size-24 grid-cols-2 place-items-center gap-1 rounded-lg border-2 border-white/60 bg-black/60 p-2"
+    ></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
