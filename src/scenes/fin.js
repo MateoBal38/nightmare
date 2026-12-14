@@ -32,10 +32,25 @@ function finDuReve(terminer) {
 
 function ecranDeFin() {
   viderInventaire() // partie terminée : on efface la sauvegarde
+
+  // Fond : la dernière image de la vidéo du rêve, pour enchaîner sans coupure
+  const ciel = document.createElement('video')
+  ciel.muted = true
+  ciel.playsInline = true
+  ciel.preload = 'auto'
+  ciel.src = 'video/dream.mp4'
+  ciel.addEventListener('loadedmetadata', () => {
+    ciel.currentTime = ciel.duration - 0.1
+  })
+
   afficherEcran({
-    titre: 'Fin',
-    texte: "Bravo, tu t'es réveillé. Enfin, peut-être.",
-    bouton: 'Rejouer',
+    fond: ciel,
+    couleur: '#3b1d33',
+    voile: 'linear-gradient(to right, rgb(255 237 213 / 0.85), transparent 60%)',
+    titre: 'RÉVEIL',
+    texte: 'Les six portes sont refermées. Dehors, il fait jour. Tu peux ouvrir les yeux.',
+    bouton: 'Se rendormir',
+    note: "Merci d'avoir joué à Nightmare.",
     action: () => location.reload(),
   })
 }

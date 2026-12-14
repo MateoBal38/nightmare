@@ -24,6 +24,9 @@ export function black(terminer) {
   afficherRooms([parking])
 }
 
+// Taille de la lampe torche, en % de la largeur de la room (plus petit = plus difficile)
+const RAYON = 7
+
 // Couvre la room de noir, sauf un cercle de lumière qui suit la souris
 function ajouterObscurite(room) {
   const noir = document.createElement('div')
@@ -32,7 +35,7 @@ function ajouterObscurite(room) {
 
   // x et y en pixels, depuis le coin en haut à gauche de la room
   function eclairer(x, y) {
-    noir.style.background = `radial-gradient(circle 14cqw at ${x}px ${y}px, transparent 20%, rgb(0 0 0 / 0.97))`
+    noir.style.background = `radial-gradient(circle ${RAYON}cqw at ${x}px ${y}px, transparent 20%, rgb(0 0 0 / 0.97))`
   }
 
   eclairer(room.offsetWidth / 2, room.offsetHeight / 4)

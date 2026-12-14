@@ -38,35 +38,65 @@ export function cacherScene(suite) {
   })
 }
 
-// Remplace ce qui est affiché dans #game par un nouvel élément, en fondu
-export function afficherScene(element) {
-  cacherScene(() => {
-    jeu.append(element)
-    jeu.inert = false
-    gsap.to(jeu, { opacity: 1, duration: 0.4 })
-  })
-}
-
-// Écran simple avec un titre, un texte et un bouton (accueil, fin)
-export function afficherEcran({ titre, texte, bouton, action }) {
+// Écran plein cadre avec un titre, un texte et un bouton (accueil, fin)
+//   fond    : image ou vidéo affichée derrière le texte
+//   couleur : couleur du texte et du bouton
+//   voile   : dégradé placé entre le fond et le texte, pour que le texte reste lisible
+export function afficherEcran({ fond, couleur, voile, titre, texte, bouton, note, action }) {
   const ecran = document.createElement('div')
-  ecran.className = 'flex flex-col items-center gap-6 px-8 text-center'
+  ecran.className = 'fixed inset-0 overflow-hidden'
+  ecran.style.color = couleur
+
+  fond.className = 'absolute inset-0 h-full w-full object-cover'
+
+  const degrade = document.createElement('div')
+  degrade.className = 'absolute inset-0'
+  degrade.style.background = voile
+
+  const bloc = document.createElement('div')
+  bloc.className =
+    'absolute inset-y-0 left-[7vw] flex max-w-[80vw] flex-col items-start justify-center gap-[3vh]'
 
   const h1 = document.createElement('h1')
-  h1.className = 'text-5xl font-bold'
+  h1.className = 'font-serif text-[clamp(2.5rem,8vw,9rem)] leading-none tracking-[0.12em]'
   h1.textContent = titre
 
   const p = document.createElement('p')
-  p.className = 'text-xl text-white/70'
+  p.className = 'max-w-[34ch] text-[clamp(1rem,1.6vw,1.75rem)] leading-relaxed'
   p.textContent = texte
 
   const b = document.createElement('button')
-  b.className = 'cursor-pointer rounded border border-white px-6 py-3 text-xl hover:bg-white/20'
+  b.className =
+    'mt-[2vh] cursor-pointer border border-current px-8 py-3 text-[clamp(1rem,1.4vw,1.5rem)] tracking-widest transition-[letter-spacing] duration-500 hover:tracking-[0.25em]'
   b.textContent = bouton
   b.addEventListener('click', action)
 
-  ecran.append(h1, p, b)
-  afficherScene(ecran)
+  const petit = document.createElement('p')
+  petit.className = 'text-sm opacity-70'
+  petit.textContent = note
+
+  bloc.append(h1, p, b, petit)
+  ecran.append(fond, degrade, bloc)
+
+  cacherScene(() => {
+    document.querySelector('#inventory').hidden = true
+    jeu.append(ecran)
+    jeu.inert = false
+    gsap.to(jeu, { opacity: 1, duration: 1.5 })
+
+    // Le titre sort du flou, puis le reste apparaît
+    gsap.from(h1, { opacity: 0, filter: 'blur(20px)', duration: 2.5 })
+    gsap.from([p, b, petit], { opacity: 0, duration: 1, delay: 1, stagger: 0.3 })
+    // Le fond grossit et rétrécit lentement, comme une respiration
+    const respiration = gsap.to(fond, {
+      scale: 1.05,
+      duration: 4,
+      repeat: -1,
+      yoyo: true,
+      ease: 'sine.inOut',
+    })
+    nettoyer = () => respiration.kill()
+  })
 }
 
 // Affiche les rooms d'un cauchemar, en commençant par la première.
@@ -124,6 +154,7 @@ async function afficherRoom(
 
   cacherScene(() => {
     jeu.append(room)
+    document.querySelector('#inventory').hidden = false
     nettoyer = preparer?.(room) ?? null
     // Les flèches sont ajoutées en dernier pour rester au-dessus du reste
     if (aller) room.append(creerFleche('gauche', aller), creerFleche('droite', aller))
