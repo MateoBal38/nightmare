@@ -4,15 +4,12 @@ import gsap from 'gsap'
 // "icone" est un emoji. Pour utiliser une vraie image, ajouter par exemple : image: 'img/cle.png'
 export const ITEMS = {
   cle: { nom: 'Clé rouillée', icone: '🗝️' },
-  bougie: { nom: 'Bougie', icone: '🕯️' },
-  miroir: { nom: 'Miroir', icone: '🪞' },
-  plume: { nom: 'Plume', icone: '🪶' },
 }
 
 // Nom de la sauvegarde dans le localStorage
 const SAUVEGARDE = 'escape-game-inventaire'
 
-// Identifiants des items possédés, par exemple ['cle', 'bougie']
+// Identifiants des items possédés, par exemple ['cle']
 let inventaire = charger()
 
 function charger() {

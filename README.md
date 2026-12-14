@@ -20,34 +20,48 @@ npm run preview  # tester la version finale
 - `src/engine/` : le moteur (scènes, inventaire, vidéos)
 - `public/img/`, `public/video/`, `public/son/` : les médias
 
-## Remplacer les placeholders
+## Les cauchemars et leurs solutions
 
-Il suffit de déposer les fichiers avec le bon nom, sans toucher au code :
+| Cauchemar | Mécanique | Solution |
+| --- | --- | --- |
+| `black.js` | Lampe torche | Prendre la clé dans la flaque, puis ouvrir la porte |
+| `bureau.js` | Mémoire | Cliquer sur le terminal, puis refaire l'ordre des yeux (3 manches) |
+| `chambre.js` | Paralysie | Ne toucher à rien pendant 10 secondes |
+| `horloge.js` | Déduction | Régler le mécanisme (carré du mur du fond) sur 3 h 40, puis cliquer sur la porte de lumière |
+| `pylone.js` | Morse | Taper `• — •   •   • • • —   •` sur le boîtier |
+| `house.js` | Ordre | Miroir, escalier, chaise, porte du fond |
 
-- Images (format 16:9) : `public/img/cauchemar1-room1.jpg`, `cauchemar1-room2.jpg`, etc.
-- Vidéos : `public/video/intro.mp4`, `dezoom.mp4`, `reve.mp4`, `reveil.mp4`
+Les réglages de difficulté sont en haut de chaque fichier (durée, nombre d'yeux, vitesse du morse...).
+
+## Ajouter les vidéos de fin
+
+Déposer `dream.mp4` et `chambre_wake.mp4` dans `public/video/`. Sans elles, un texte s'affiche à la place.
+L'ordre du montage et l'endroit de la coupe (`COUPE`) se changent dans `src/scenes/fin.js`.
 
 Dans le code, écrire les chemins sans `public` ni `/` au début : `'img/photo.jpg'`.
 
 ## Ajouter une room
 
-Dans le fichier du cauchemar, par exemple `src/scenes/cauchemar1.js` :
+Dans le fichier du cauchemar, créer la room puis l'ajouter à la liste de `afficherRooms` :
 
 ```js
-const room3 = {
-  nom: 'Cauchemar 1 - Le grenier',
-  image: 'img/cauchemar1-room3.jpg',
-  couleur: '#222222',
+const grenier = {
+  nom: 'House - Le grenier',
+  image: 'img/house3.jpg',
   zones: [
-    // Positions et tailles en % de l'image
-    { nom: 'Retour', x: 5, y: 35, largeur: 12, hauteur: 45, action: () => afficherRoom(room2) },
+    // Positions et tailles en % de la room
+    { nom: 'Coffre', x: 5, y: 35, largeur: 12, hauteur: 45, action: () => afficherMessage('Vide.') },
   ],
 }
+
+afficherRooms([dehors, dedans, grenier])
 ```
 
-Ajouter ensuite dans une autre room une zone avec `action: () => afficherRoom(room3)`.
+Le jeu commence sur la première room. Dès qu'il y en a deux, les flèches gauche et droite apparaissent toutes seules.
 
-Les zones deviennent invisibles quand l'image est chargée. Pour les placer, mettre `VOIR_ZONES` à `true` dans `src/engine/scenes.js`.
+Les images sont recadrées en 16:9. Pour une image verticale, choisir la partie visible avec `cadrage: '50% 66%'`.
+
+Les zones sont invisibles sur les vraies images. Pour les placer, mettre `VOIR_ZONES` à `true` dans `src/engine/scenes.js`.
 
 ## Ajouter un item
 
