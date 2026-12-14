@@ -33,9 +33,10 @@ npm run preview  # tester la version finale
 
 Les réglages de difficulté sont en haut de chaque fichier (durée, nombre d'yeux, vitesse du morse...).
 
-## Ajouter les vidéos de fin
+## Cinématique de fin
 
-Déposer `dream.mp4` et `chambre_wake.mp4` dans `public/video/`. Sans elles, un texte s'affiche à la place.
+La première moitié de `public/video/dream.mp4`, puis un dézoom sur `chambre.jpg` avec un filtre jaune (le réveil), puis la fin de `dream.mp4`.
+Les filtres bleu et jaune se règlent en haut de `src/engine/video.js`.
 L'ordre du montage et l'endroit de la coupe (`COUPE`) se changent dans `src/scenes/fin.js`.
 
 Dans le code, écrire les chemins sans `public` ni `/` au début : `'img/photo.jpg'`.

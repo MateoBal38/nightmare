@@ -2,6 +2,8 @@ import gsap from 'gsap'
 
 // Filtre bleu froid appliqué à la photo du dormeur
 export const FILTRE_BLEU = 'grayscale(0.9) sepia(1) hue-rotate(175deg) saturate(2) brightness(0.75)'
+// Filtre jaune chaud, pour le réveil
+export const FILTRE_JAUNE = 'grayscale(0.6) sepia(1) hue-rotate(-8deg) saturate(2.2) brightness(1.5)'
 
 // Écran noir plein écran avec un bouton "Passer", commun à toutes les cinématiques
 function creerEcran(suite) {
@@ -65,14 +67,14 @@ export function jouerVideo({ src, debut = 0, fin = 1, texte, couleur }, suite) {
 }
 
 // Zoom sur le crâne du dormeur (ou dézoom), au centre de la photo, puis appelle "suite"
-export async function jouerZoomCrane({ dezoom = false }, suite) {
+export async function jouerZoomCrane({ dezoom = false, filtre = FILTRE_BLEU }, suite) {
   const { ecran, terminer } = creerEcran(suite)
 
   const photo = document.createElement('img')
   photo.className = 'h-full w-full object-cover opacity-0'
   photo.alt = ''
   photo.src = 'img/chambre.jpg'
-  photo.style.filter = FILTRE_BLEU
+  photo.style.filter = filtre
   ecran.prepend(photo)
 
   // On attend que la photo soit chargée avant de lancer l'animation

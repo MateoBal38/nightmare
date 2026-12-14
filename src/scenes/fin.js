@@ -1,6 +1,6 @@
 import { afficherEcran, enchainerScenes } from '../engine/scenes.js'
 import { viderInventaire } from '../engine/inventory.js'
-import { jouerVideo } from '../engine/video.js'
+import { FILTRE_JAUNE, jouerVideo, jouerZoomCrane } from '../engine/video.js'
 
 // Montage de fin : début du rêve, cut sur la chambre, fin du rêve, puis écran de fin.
 // Pour changer l'ordre, déplacer les noms dans la liste.
@@ -18,11 +18,9 @@ function debutDuReve(terminer) {
   )
 }
 
+// On ressort du crâne une dernière fois, avec une lumière jaune de matin
 function reveil(terminer) {
-  jouerVideo(
-    { src: 'video/chambre_wake.mp4', texte: 'Chambre : il se réveille', couleur: '#b45309' },
-    terminer,
-  )
+  jouerZoomCrane({ dezoom: true, filtre: FILTRE_JAUNE }, terminer)
 }
 
 function finDuReve(terminer) {
