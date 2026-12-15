@@ -6,20 +6,23 @@ import { possedeItem, dessinerItem } from '../engine/inventory.js'
 //   room 1 : trois horloges ont encore des aiguilles. Leurs heures s'additionnent :
 //            4 h + 6 h 10 + 40 min = 10 h 50.
 //            Une horloge fondue se déplace : derrière, une montre à gousset.
-//   room 2 : avec la montre, le carré du mur s'éveille. On y règle 10 h 50 pour ouvrir la porte.
+//   room 2 : on clique sur le carré du mur avec la montre : il s'éveille. On y règle 10 h 50 pour ouvrir la porte.
 const SOLUTION = { heure: 10, minute: 50 }
 
-// Position de départ de l'horloge fondue (en % de la room), au milieu du vide en haut à gauche
-const LARGEUR_AMO = 6.5
-const DEPART_AMO = { x: 23.3, y: 18.4 }
+// Position de départ de l'horloge fondue (en % de la room), dans le trou en haut à droite
+const LARGEUR_AMO = 9
+const DEPART_AMO = { x: 81.5, y: 20.1 }
 // La montre est cachée juste derrière
-const MONTRE = { x: 25, y: 21.5, largeur: 3.2 }
+const MONTRE = { x: 84, y: 24.9, largeur: 4 }
 
 export function horloge(terminer) {
   let heure = 12
   let minute = 0
   let porteOuverte = false
   let mecanismeDebloque = false
+  // Éléments de la salle affichée, et animation de déblocage en cours
+  let salleAffichee = null
+  let animation = null
   // Gardée ici pour que l'horloge fondue reste où on l'a laissée en revenant dans la room
   const positionAmo = { ...DEPART_AMO }
 
@@ -68,19 +71,19 @@ export function horloge(terminer) {
     preparer(room) {
       ajouterMecanisme(room)
       const lueur = ajouterLueur(room)
-      let animation = null
+      salleAffichee = { room, lueur }
 
       if (mecanismeDebloque) {
         gsap.set(lueur, { opacity: 1 })
         pulser(lueur)
-      } else if (possedeItem('montre')) {
-        animation = debloquer(room, lueur)
-      } else {
-        afficherMessage('Une porte de lumière, et un carré étrange dans le mur du fond.')
       }
+      afficherMessage('Une porte de lumière, et un carré étrange dans le mur du fond.')
+
       // En quittant la room : on arrête les animations
       return () => {
+        salleAffichee = null
         animation?.kill()
+        animation = null
         document.querySelector('#montre-volante')?.remove()
         gsap.killTweensOf(room.querySelectorAll('*'))
       }
@@ -98,6 +101,8 @@ export function horloge(terminer) {
   function ouvrirMecanisme() {
     if (mecanismeDebloque) {
       document.querySelector('#mecanisme').classList.remove('hidden')
+    } else if (possedeItem('montre')) {
+      animation = debloquer(salleAffichee.room, salleAffichee.lueur)
     } else {
       afficherMessage("Un carré de pierre froide, gravé d'un petit cadran. Il attend quelque chose qui fait tic-tac.")
     }
@@ -224,11 +229,12 @@ export function horloge(terminer) {
 
     return gsap
       .timeline({
-        delay: 0.6,
+        delay: 0.3,
         onComplete: () => {
           room.inert = false
           pulser(lueur)
           afficherMessage("Le carré du mur s'est éveillé. Il attend une heure.")
+          ouvrirMecanisme()
         },
       })
       .to(montre, {
