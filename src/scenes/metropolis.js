@@ -58,7 +58,7 @@ export function metropolis(terminer) {
     room.append(voile)
 
     function eclairer() {
-      voile.style.background = `radial-gradient(circle 7cqw at ${x}% ${y}%, transparent 20%, rgb(0 0 0 / 0.95))`
+      voile.style.background = `radial-gradient(circle 7cqw at ${x}% ${y}%, transparent 20%, rgb(0 0 0 / 0.97))`
     }
 
     function suivrePointeur(event) {
@@ -168,6 +168,13 @@ export function metropolis(terminer) {
     fleches: { gauche: retourRue },
   }
 
+  function dissoudre(creature) {
+    return creature.animate([
+      { opacity: 1, filter: 'blur(0)', transform: 'translateY(0)' },
+      { opacity: 0, filter: 'blur(2cqw)', transform: 'translateY(-12%)' },
+    ], { duration: 1500, easing: 'ease-in', fill: 'forwards' })
+  }
+
   function preparerAscenseur(room) {
     ajouterObscurite(room, 'lumiere-ascenseur')
     if (passageLibre) return
@@ -205,10 +212,7 @@ export function metropolis(terminer) {
 
       dialogue.remove()
       room.inert = true
-      evaporation = monstre.animate([
-        { opacity: 1, filter: 'blur(0)', transform: 'translateY(0)' },
-        { opacity: 0, filter: 'blur(2cqw)', transform: 'translateY(-12%)' },
-      ], { duration: 1500, easing: 'ease-in', fill: 'forwards' })
+      evaporation = dissoudre(monstre)
       evaporation.onfinish = () => {
         monstre.remove()
         passageLibre = true
@@ -246,7 +250,10 @@ export function metropolis(terminer) {
     tete.className = 'pointer-events-none absolute left-[80.6%] top-[45.3%] w-[25.04%] -translate-x-1/2 -translate-y-1/2'
     tete.style.transform = 'rotate(-124.4deg)'
     eclairerDecor(room, 'lumiere-boutons')
-    room.append(corps, tete)
+    const creature = document.createElement('div')
+    creature.className = 'pointer-events-none absolute inset-0'
+    creature.append(corps, tete)
+    room.append(creature)
 
     const grosPlan = document.createElement('div')
     grosPlan.className = 'pointer-events-none absolute inset-0 z-10 grid place-items-center overflow-hidden bg-black invisible'
@@ -258,11 +265,13 @@ export function metropolis(terminer) {
     room.append(grosPlan)
 
     let attaque
+    let evaporation
     function choisirEtage(etage) {
       if (room.inert) return
       room.inert = true
       document.querySelector('#message')?.remove()
       if (etage === BON_ETAGE) {
+        evaporation = dissoudre(creature)
         reussir("Ce lieu obscur s'efface.", terminer)
         return
       }
@@ -299,7 +308,10 @@ export function metropolis(terminer) {
       touche.addEventListener('click', () => choisirEtage(etage))
       room.append(touche)
     }
-    return () => attaque?.kill()
+    return () => {
+      attaque?.kill()
+      evaporation?.cancel()
+    }
   }
 
   const boutons = {
