@@ -4,6 +4,7 @@ import gsap from 'gsap'
 // "icone" est un emoji. Pour utiliser une vraie image, ajouter par exemple : image: 'img/cle.png'
 export const ITEMS = {
   cle: { nom: 'Clé rouillée', icone: '🗝️' },
+  montre: { nom: 'Montre à gousset', icone: '⌚', image: 'img/montre.png' },
 }
 
 // Nom de la sauvegarde dans le localStorage

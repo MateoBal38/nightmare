@@ -9,13 +9,35 @@ const jeu = document.querySelector('#game')
 // Fonction de nettoyage de la room affichée (arrête ses minuteurs, ses écouteurs...)
 let nettoyer = null
 
+// Liste des scènes du jeu, et numéro de la prochaine à jouer
+let scenesDuJeu = []
+let numero = 0
+// Change à chaque saut du menu debug : les anciennes scènes encore en cours
+// (cinématique, minuteur de reussir...) ne peuvent alors plus lancer la suite
+let partie = 0
+
 // Joue les scènes l'une après l'autre.
 // Chaque scène reçoit une fonction à appeler quand elle est terminée.
 export function enchainerScenes(scenes) {
-  let numero = 0
+  scenesDuJeu = scenes
+  allerALaScene(0)
+}
+
+// Démarre le jeu à partir de la scène numéro "depart" (utilisé par le menu debug)
+export function allerALaScene(depart) {
+  partie++
+  const cettePartie = partie
+  numero = depart
+
+  // Coupe une éventuelle cinématique en cours
+  document.querySelectorAll('[data-cinematique]').forEach((ecran) => {
+    ecran.querySelector('video')?.pause()
+    ecran.remove()
+  })
 
   function suivante() {
-    const scene = scenes[numero]
+    if (cettePartie !== partie) return // une autre partie a été lancée depuis
+    const scene = scenesDuJeu[numero]
     numero++
     if (scene) cacherScene(() => scene(suivante))
   }
@@ -214,31 +236,35 @@ function creerItem({ id, x, y }) {
   // Flottement en boucle
   gsap.to(item, { y: -10, duration: 1, repeat: -1, yoyo: true, ease: 'sine.inOut' })
 
-  item.addEventListener('click', () => {
-    item.disabled = true // un seul clic possible
-    gsap.killTweensOf(item)
-
-    // Distance entre l'item et le centre de l'inventaire
-    const depart = item.getBoundingClientRect()
-    const arrivee = document.querySelector('#inventory').getBoundingClientRect()
-    const dx = arrivee.left + arrivee.width / 2 - (depart.left + depart.width / 2)
-    const dy = arrivee.top + arrivee.height / 2 - (depart.top + depart.height / 2)
-
-    gsap.to(item, {
-      x: `+=${dx}`,
-      y: `+=${dy}`,
-      rotation: 360,
-      duration: 0.7,
-      ease: 'power2.in',
-      onComplete: () => {
-        item.remove()
-        ajouterItem(id)
-        afficherMessage(`${ITEMS[id].nom} : ajouté à l'inventaire`)
-      },
-    })
-  })
+  item.addEventListener('click', () => envoyerDansInventaire(item, id))
 
   return item
+}
+
+// Fait s'envoler un élément de la room jusqu'à l'inventaire, puis y ajoute l'item "id"
+export function envoyerDansInventaire(element, id) {
+  element.disabled = true // un seul clic possible
+  element.style.pointerEvents = 'none'
+  gsap.killTweensOf(element)
+
+  // Distance entre l'élément et le centre de l'inventaire
+  const depart = element.getBoundingClientRect()
+  const arrivee = document.querySelector('#inventory').getBoundingClientRect()
+  const dx = arrivee.left + arrivee.width / 2 - (depart.left + depart.width / 2)
+  const dy = arrivee.top + arrivee.height / 2 - (depart.top + depart.height / 2)
+
+  gsap.to(element, {
+    x: `+=${dx}`,
+    y: `+=${dy}`,
+    rotation: 360,
+    duration: 0.7,
+    ease: 'power2.in',
+    onComplete: () => {
+      element.remove()
+      ajouterItem(id)
+      afficherMessage(`${ITEMS[id].nom} : ajouté à l'inventaire`)
+    },
+  })
 }
 
 // Petit message en bas de l'écran, qui disparaît tout seul

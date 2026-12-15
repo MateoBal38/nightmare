@@ -1,6 +1,7 @@
 import './style.css'
 import { enchainerScenes } from './engine/scenes.js'
 import { afficherInventaire } from './engine/inventory.js'
+import { ajouterMenuDebug } from './engine/debug.js'
 import { jouerZoomCrane } from './engine/video.js'
 import { intro } from './scenes/intro.js'
 import { black } from './scenes/black.js'
@@ -19,8 +20,7 @@ afficherInventaire()
 
 // Déroulé complet du jeu, dans l'ordre.
 // Chaque scène est une fonction qui reçoit "terminer" et l'appelle quand elle est finie.
-// Astuce : pour tester un cauchemar directement, mettre les scènes d'avant en commentaire.
-enchainerScenes([
+const scenes = [
   intro,
   black,
   dezoom,
@@ -34,4 +34,20 @@ enchainerScenes([
   dezoom,
   house,
   fin,
-])
+]
+enchainerScenes(scenes)
+
+// Menu 🐞 en bas à gauche pour sauter directement à un cauchemar (seulement en dev ou avec ?debug)
+ajouterMenuDebug(
+  {
+    Accueil: intro,
+    '1. Black': black,
+    '2. Bureau': bureau,
+    '3. Chambre': chambre,
+    '4. Horloge': horloge,
+    '5. Pylône': pylone,
+    '6. House': house,
+    Fin: fin,
+  },
+  scenes,
+)

@@ -9,6 +9,7 @@ export const FILTRE_JAUNE = 'grayscale(0.6) sepia(1) hue-rotate(-8deg) saturate(
 function creerEcran(suite) {
   const ecran = document.createElement('div')
   ecran.className = 'fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-black'
+  ecran.dataset.cinematique = '' // permet au menu debug de la couper
 
   const passer = document.createElement('button')
   passer.className =
