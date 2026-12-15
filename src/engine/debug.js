@@ -49,7 +49,6 @@ export function ajouterMenuDebug(raccourcis, scenes) {
   // Reset : inventaire vidé et retour à l'accueil, comme une toute nouvelle partie
   const reset = bouton('↺ Reset', () => {
     liste.hidden = true
-    viderInventaire()
     allerALaScene(0)
   })
   reset.className += ' mt-2 border-t border-white/20 text-red-300'

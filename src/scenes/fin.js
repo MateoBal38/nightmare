@@ -1,5 +1,4 @@
 import { afficherEcran, enchainerScenes } from '../engine/scenes.js'
-import { viderInventaire } from '../engine/inventory.js'
 import { FILTRE_JAUNE, jouerVideo, jouerZoomCrane } from '../engine/video.js'
 
 // Montage de fin : début du rêve, cut sur la chambre, fin du rêve, puis écran de fin.
@@ -31,8 +30,6 @@ function finDuReve(terminer) {
 }
 
 function ecranDeFin() {
-  viderInventaire() // partie terminée : on efface la sauvegarde
-
   // Fond : la dernière image de la vidéo du rêve, pour enchaîner sans coupure
   const ciel = document.createElement('video')
   ciel.muted = true

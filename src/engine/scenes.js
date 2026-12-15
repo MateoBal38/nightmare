@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { ajouterItem, dessinerItem, possedeItem, ITEMS } from './inventory.js'
+import { ajouterItem, dessinerItem, possedeItem, viderInventaire, ITEMS } from './inventory.js'
 
 // Mettre à true pour voir le contour des zones cliquables par-dessus les vraies images
 const VOIR_ZONES = false
@@ -39,7 +39,12 @@ export function allerALaScene(depart) {
     if (cettePartie !== partie) return // une autre partie a été lancée depuis
     const scene = scenesDuJeu[numero]
     numero++
-    if (scene) cacherScene(() => scene(suivante))
+    if (scene) cacherScene(() => {
+      if (cettePartie !== partie) return
+      // Les changements de vue dans un même cauchemar passent par afficherRooms.
+      viderInventaire()
+      scene(suivante)
+    })
   }
 
   suivante()
@@ -243,6 +248,7 @@ function creerItem({ id, x, y }) {
 
 // Fait s'envoler un élément de la room jusqu'à l'inventaire, puis y ajoute l'item "id"
 export function envoyerDansInventaire(element, id) {
+  const partieDuRamassage = partie
   element.disabled = true // un seul clic possible
   element.style.pointerEvents = 'none'
   gsap.killTweensOf(element)
@@ -260,6 +266,7 @@ export function envoyerDansInventaire(element, id) {
     duration: 0.7,
     ease: 'power2.in',
     onComplete: () => {
+      if (partieDuRamassage !== partie) return
       element.remove()
       ajouterItem(id)
       afficherMessage(`${ITEMS[id].nom} : ajouté à l'inventaire`)
