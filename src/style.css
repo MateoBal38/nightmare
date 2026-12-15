@@ -4,6 +4,27 @@
   display: none;
 }
 
+.lampadaire-metropolis {
+  left: 86.9%;
+  top: 68.9%;
+  width: 10%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle, #fffef5 3%, #fff4daba 10%, #ffe9ba42 32%, transparent 70%);
+  animation: vacillement 3.8s ease-in-out infinite;
+}
+
+@keyframes vacillement {
+  0%, 100% { opacity: 0.65; }
+  30%, 43%, 65% { opacity: 1; }
+  38%, 50% { opacity: 0.12; }
+  85% { opacity: 0.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lampadaire-metropolis { animation: none; }
+}
+
 /* Plein écran, sans scroll */
 html,
 body,

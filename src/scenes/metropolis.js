@@ -29,7 +29,12 @@ export function metropolis(terminer) {
   const rue = {
     nom: 'Metropolis - Rue',
     image: 'img/metropolis/street.png',
-    preparer: ajouterObscurite,
+    preparer(room) {
+      ajouterObscurite(room)
+      const halo = document.createElement('div')
+      halo.className = 'lampadaire-metropolis pointer-events-none absolute'
+      room.append(halo)
+    },
     fleches: { gauche: () => afficherRooms([parking]) },
     zones: [
       {
@@ -39,7 +44,7 @@ export function metropolis(terminer) {
       },
       {
         nom: 'Entrée du bâtiment',
-        x: 81, y: 57, largeur: 5.3, hauteur: 20,
+        x: 81, y: 57, largeur: 7.3, hauteur: 20,
         action: () => afficherRooms([ascenseur]),
       },
     ],
