@@ -146,7 +146,7 @@ function afficherLieu(lieu) {
     .to(titre, { opacity: 0, duration: 0.7, delay: 2 })
 }
 
-// Affiche une room. Voir src/scenes/black.js pour un exemple simple.
+// Affiche une room. Les flèches explicites remplacent la navigation en boucle.
 //   image    : image de fond, recadrée en 16:9
 //   cadrage  : partie de l'image à garder si elle n'est pas en 16:9 ('50% 0%' = le haut)
 //   filtre   : filtre CSS appliqué à l'image
@@ -154,7 +154,7 @@ function afficherLieu(lieu) {
 //   preparer : fonction appelée quand la room s'affiche, pour y ajouter une mécanique.
 //              Elle peut renvoyer une fonction de nettoyage, appelée quand on quitte la room.
 async function afficherRoom(
-  { nom, image, couleur = '#111', cadrage = '50% 50%', filtre = '', zones = [], items = [], preparer },
+  { nom, image, couleur = '#111', cadrage = '50% 50%', filtre = '', zones = [], items = [], preparer, fleches },
   aller,
   lieu,
 ) {
@@ -198,7 +198,10 @@ async function afficherRoom(
     document.querySelector('#inventory').hidden = false
     nettoyer = preparer?.(room) ?? null
     // Les flèches sont ajoutées en dernier pour rester au-dessus du reste
-    if (aller) room.append(creerFleche('gauche', aller), creerFleche('droite', aller))
+    const directions = fleches ?? (aller ? { gauche: () => aller(-1), droite: () => aller(1) } : {})
+    for (const [cote, action] of Object.entries(directions)) {
+      room.append(creerFleche(cote, action))
+    }
     jeu.inert = false
     gsap.to(jeu, { opacity: 1, duration: 0.4 })
   })
@@ -212,7 +215,7 @@ function creerFleche(cote, aller) {
   }`
   fleche.textContent = cote === 'gauche' ? '❮' : '❯'
   fleche.title = `Aller à ${cote}`
-  fleche.addEventListener('click', () => aller(cote === 'gauche' ? -1 : 1))
+  fleche.addEventListener('click', aller)
   return fleche
 }
 
