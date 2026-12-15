@@ -1,12 +1,14 @@
 import gsap from 'gsap'
 import { afficherMessage, afficherRooms, reussir } from '../engine/scenes.js'
 
-const QUESTION = 'Je te suis dans la lumière et disparais dans le noir. Qui suis-je ?'
-const REPONSE = 'ombre'
+const QUESTION = "Mot... Homme enterré ?"
+const MOTS = ['Ombre', 'Présence', 'Flou', 'Murmure', 'Silence', 'Reflet', 'Écho', 'Cendre', 'Cauchemar', 'Oubli']
 const BON_ETAGE = 6
-const TEXTE_ARBRE = 'L’ombre de l’arbre vient de cligner des yeux.'
-const TEXTE_PANNEAU = 'Cette chose était plus loin, tout à l’heure.'
-const INDICE = '« Tu cherches au mauvais endroit… Retourne dans la rue. Regarde de plus près le panneau P. »'
+const TEXTE_ARRIVEE = 'Cet endroit me terrifie… Je devrais aller voir cette lumière qui clignote.'
+const TEXTE_PAPIER = 'On dirait une bombe de peinture noire...'
+const texteArbre = mot => `« ${mot}. »`
+const TEXTE_PANNEAU = 'Cette chose me fixe sans bouger...'
+const INDICE = '« Retourne dans la rue. Regarde de plus près le panneau P et compte. »'
 
 // Étage, centre (x, y) et largeur en pixels sur elevator_buttons.png (2560 × 1440).
 const ETAGES = [
@@ -22,7 +24,30 @@ const ETAGES = [
   ['D', 1275, 957], ['E', 1429, 978],
 ]
 
+// Garder l’historique des tirages entre les parties, indépendamment de l’inventaire.
+let historique = []
+function tirerMot() {
+  const cle = 'metropolis-mots'
+  try {
+    const sauvegarde = JSON.parse(localStorage.getItem(cle))
+    if (Array.isArray(sauvegarde)) historique = sauvegarde.filter(mot => MOTS.includes(mot))
+  } catch { /* Le tirage fonctionne aussi sans stockage. */ }
+
+  let choix = MOTS.filter(mot => !historique.includes(mot))
+  if (!choix.length) {
+    choix = MOTS.filter(mot => mot !== historique.at(-1))
+    historique = []
+  }
+  const mot = choix[Math.floor(Math.random() * choix.length)]
+  historique.push(mot)
+  try {
+    localStorage.setItem(cle, JSON.stringify(historique))
+  } catch { /* Conserver l’historique en mémoire. */ }
+  return mot
+}
+
 export function metropolis(terminer) {
+  const mot = tirerMot()
   let passageLibre = false
   // Conserver la position du faisceau entre les vues.
   let x = 50
@@ -58,6 +83,7 @@ export function metropolis(terminer) {
     room.append(lumiere)
   }
 
+  let premiereVisite = true
   const retourRue = () => afficherRooms([rue])
   const rue = {
     nom: 'Metropolis - Rue',
@@ -67,6 +93,10 @@ export function metropolis(terminer) {
       const halo = document.createElement('div')
       halo.className = 'lampadaire-metropolis pointer-events-none absolute'
       room.append(halo)
+      if (premiereVisite) {
+        premiereVisite = false
+        afficherMessage(TEXTE_ARRIVEE)
+      }
     },
     fleches: { gauche: () => afficherRooms([parking]) },
     zones: [
@@ -89,7 +119,7 @@ export function metropolis(terminer) {
     zones: [{
       nom: 'Ombre au pied de l’arbre',
       x: 65, y: 77, largeur: 5.5, hauteur: 16,
-      action: () => afficherMessage(TEXTE_ARBRE),
+      action: () => afficherMessage(texteArbre(mot)),
     }],
     preparer: ajouterObscurite,
     fleches: { droite: retourRue },
@@ -110,7 +140,10 @@ export function metropolis(terminer) {
     fermer.setAttribute('aria-label', 'Fermer le papier')
     fermer.textContent = '×'
     fermer.addEventListener('click', () => dialogue.close())
-    dialogue.addEventListener('close', () => dialogue.remove())
+    dialogue.addEventListener('close', () => {
+      dialogue.remove()
+      afficherMessage(TEXTE_PAPIER)
+    })
     dialogue.append(papier, fermer)
     event.currentTarget.parentElement.append(dialogue)
     dialogue.showModal()
@@ -159,12 +192,12 @@ export function metropolis(terminer) {
     room.querySelector('.obscurite-metropolis').before(monstre)
     room.append(dialogue)
 
-    const normaliser = texte => texte.trim().toLowerCase().replace(/^(?:[ldt]['’]|(?:la|le|une?|mon|ma|ton|ta)\s+)/, '')
+    const normaliser = texte => texte.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
     let evaporation
     dialogue.addEventListener('submit', (event) => {
       event.preventDefault()
       if (!champ.value.trim() || evaporation) return
-      if (normaliser(champ.value) !== normaliser(REPONSE)) {
+      if (normaliser(champ.value) !== normaliser(mot)) {
         champ.select()
         dialogue.animate([{ translate: '-1% 0' }, { translate: '1% 0' }, { translate: '0 0' }], 240)
         return
@@ -230,7 +263,7 @@ export function metropolis(terminer) {
       room.inert = true
       document.querySelector('#message')?.remove()
       if (etage === BON_ETAGE) {
-        reussir('Les portes se referment.', terminer)
+        reussir("Ce lieu obscur s'efface.", terminer)
         return
       }
 
