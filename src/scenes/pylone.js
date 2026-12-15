@@ -69,7 +69,7 @@ export function pylone(terminer) {
     }
   }
 
-  afficherRooms(rooms, 0, 'Le désert des pylônes')
+  afficherRooms(rooms)
 }
 
 // Fait clignoter le code en boucle en haut du grand pylône

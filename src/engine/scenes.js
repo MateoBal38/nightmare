@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { ajouterItem, dessinerItem, possedeItem, viderInventaire, ITEMS } from './inventory.js'
+import { ajouterItem, dessinerItem, possedeItem, ITEMS } from './inventory.js'
 
 // Mettre à true pour voir le contour des zones cliquables par-dessus les vraies images
 const VOIR_ZONES = false
@@ -39,12 +39,7 @@ export function allerALaScene(depart) {
     if (cettePartie !== partie) return // une autre partie a été lancée depuis
     const scene = scenesDuJeu[numero]
     numero++
-    if (scene) cacherScene(() => {
-      if (cettePartie !== partie) return
-      // Les changements de vue dans un même cauchemar passent par afficherRooms.
-      viderInventaire()
-      scene(suivante)
-    })
+    if (scene) cacherScene(() => scene(suivante))
   }
 
   suivante()
@@ -128,25 +123,13 @@ export function afficherEcran({ fond, couleur, voile, titre, texte, bouton, note
 
 // Affiche les rooms d'un cauchemar, en commençant par la première.
 // S'il y en a plusieurs, des flèches à gauche et à droite permettent de passer de l'une à l'autre.
-export function afficherRooms(rooms, numero = 0, lieu = '') {
+export function afficherRooms(rooms, numero = 0) {
   // Le modulo (%) fait une boucle : après la dernière room, on revient à la première
   const aller = (pas) => afficherRooms(rooms, (numero + pas + rooms.length) % rooms.length)
-  // Seul l'appel initial fournit le lieu, les flèches ne le répètent pas.
-  afficherRoom(rooms[numero], rooms.length > 1 ? aller : null, lieu)
+  afficherRoom(rooms[numero], rooms.length > 1 ? aller : null)
 }
 
-function afficherLieu(lieu) {
-  const titre = document.createElement('p')
-  titre.className =
-    'pointer-events-none fixed top-[4vh] left-[3vw] z-30 bg-black/65 px-4 py-2 font-serif text-[clamp(1rem,2vw,2rem)] tracking-wider text-white'
-  titre.textContent = lieu
-  jeu.append(titre)
-  gsap.timeline({ onComplete: () => titre.remove() })
-    .from(titre, { opacity: 0, y: -6, duration: 0.5 })
-    .to(titre, { opacity: 0, duration: 0.7, delay: 2 })
-}
-
-// Affiche une room. Les flèches explicites remplacent la navigation en boucle.
+// Affiche une room. Voir src/scenes/black.js pour un exemple simple.
 //   image    : image de fond, recadrée en 16:9
 //   cadrage  : partie de l'image à garder si elle n'est pas en 16:9 ('50% 0%' = le haut)
 //   filtre   : filtre CSS appliqué à l'image
@@ -154,9 +137,8 @@ function afficherLieu(lieu) {
 //   preparer : fonction appelée quand la room s'affiche, pour y ajouter une mécanique.
 //              Elle peut renvoyer une fonction de nettoyage, appelée quand on quitte la room.
 async function afficherRoom(
-  { nom, image, couleur = '#111', cadrage = '50% 50%', filtre = '', zones = [], items = [], preparer, fleches },
+  { nom, image, couleur = '#111', cadrage = '50% 50%', filtre = '', zones = [], items = [], preparer },
   aller,
-  lieu,
 ) {
   jeu.inert = true // pas de clic pendant le chargement de l'image
 
@@ -194,14 +176,10 @@ async function afficherRoom(
 
   cacherScene(() => {
     jeu.append(room)
-    if (lieu) afficherLieu(lieu)
     document.querySelector('#inventory').hidden = false
     nettoyer = preparer?.(room) ?? null
     // Les flèches sont ajoutées en dernier pour rester au-dessus du reste
-    const directions = fleches ?? (aller ? { gauche: () => aller(-1), droite: () => aller(1) } : {})
-    for (const [cote, action] of Object.entries(directions)) {
-      room.append(creerFleche(cote, action))
-    }
+    if (aller) room.append(creerFleche('gauche', aller), creerFleche('droite', aller))
     jeu.inert = false
     gsap.to(jeu, { opacity: 1, duration: 0.4 })
   })
@@ -215,7 +193,7 @@ function creerFleche(cote, aller) {
   }`
   fleche.textContent = cote === 'gauche' ? '❮' : '❯'
   fleche.title = `Aller à ${cote}`
-  fleche.addEventListener('click', aller)
+  fleche.addEventListener('click', () => aller(cote === 'gauche' ? -1 : 1))
   return fleche
 }
 
@@ -265,7 +243,6 @@ function creerItem({ id, x, y }) {
 
 // Fait s'envoler un élément de la room jusqu'à l'inventaire, puis y ajoute l'item "id"
 export function envoyerDansInventaire(element, id) {
-  const partieDuRamassage = partie
   element.disabled = true // un seul clic possible
   element.style.pointerEvents = 'none'
   gsap.killTweensOf(element)
@@ -283,7 +260,6 @@ export function envoyerDansInventaire(element, id) {
     duration: 0.7,
     ease: 'power2.in',
     onComplete: () => {
-      if (partieDuRamassage !== partie) return
       element.remove()
       ajouterItem(id)
       afficherMessage(`${ITEMS[id].nom} : ajouté à l'inventaire`)

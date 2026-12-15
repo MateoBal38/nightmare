@@ -7,8 +7,27 @@ export const ITEMS = {
   montre: { nom: 'Montre à gousset', icone: '⌚', image: 'img/montre.png' },
 }
 
-// Comme la progression, les objets restent en mémoire uniquement.
-let inventaire = []
+// Nom de la sauvegarde dans le localStorage
+const SAUVEGARDE = 'escape-game-inventaire'
+
+// Identifiants des items possédés, par exemple ['cle']
+let inventaire = charger()
+
+function charger() {
+  try {
+    const ids = JSON.parse(localStorage.getItem(SAUVEGARDE)) ?? []
+    // On ignore les items qui n'existent plus dans ITEMS
+    return ids.filter((id) => ITEMS[id])
+  } catch {
+    return [] // sauvegarde illisible : on repart de zéro
+  }
+}
+
+// À appeler après chaque changement : sauvegarde puis met à jour l'affichage
+function mettreAJour() {
+  localStorage.setItem(SAUVEGARDE, JSON.stringify(inventaire))
+  afficherInventaire()
+}
 
 export function possedeItem(id) {
   return inventaire.includes(id)
@@ -17,22 +36,22 @@ export function possedeItem(id) {
 export function ajouterItem(id) {
   if (possedeItem(id)) return
   inventaire.push(id)
-  afficherInventaire()
+  mettreAJour()
   // Petit rebond du carré d'inventaire
   gsap.fromTo('#inventory', { scale: 1.2 }, { scale: 1, duration: 0.4, ease: 'back.out' })
 }
 
 export function retirerItem(id) {
   inventaire = inventaire.filter((autre) => autre !== id)
-  afficherInventaire()
+  mettreAJour()
 }
 
 export function viderInventaire() {
   inventaire = []
-  afficherInventaire()
+  mettreAJour()
 }
 
-function afficherInventaire() {
+export function afficherInventaire() {
   document.querySelector('#inventory').replaceChildren(...inventaire.map(dessinerItem))
 }
 
