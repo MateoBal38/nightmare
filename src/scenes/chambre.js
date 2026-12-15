@@ -56,5 +56,5 @@ export function chambre(terminer) {
     },
   }
 
-  afficherRooms([lit])
+  afficherRooms([lit], 0, 'La chambre')
 }

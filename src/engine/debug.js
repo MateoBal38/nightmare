@@ -13,7 +13,7 @@ export function ajouterMenuDebug(raccourcis, scenes) {
 
   const liste = document.createElement('div')
   liste.hidden = true
-  liste.className = 'flex flex-col rounded-lg border border-white/40 bg-black/90 p-2'
+  liste.className = 'flex max-h-[calc(100dvh-5rem)] flex-col overflow-y-auto rounded-lg border border-white/40 bg-black/90 p-2'
 
   const titre = (texte) => {
     const p = document.createElement('p')
@@ -40,6 +40,12 @@ export function ajouterMenuDebug(raccourcis, scenes) {
     )
   }
 
+  const lumiere = bouton('Désactiver l’obscurité', () => {
+    const actif = document.body.classList.toggle('debug-metropolis-eclaire')
+    lumiere.textContent = actif ? 'Réactiver l’obscurité' : 'Désactiver l’obscurité'
+  })
+  liste.append(titre('Metropolis'), lumiere)
+
   liste.append(titre('Inventaire'))
   for (const id of Object.keys(ITEMS)) {
     liste.append(bouton(`+ ${ITEMS[id].nom}`, () => ajouterItem(id)))
@@ -49,7 +55,6 @@ export function ajouterMenuDebug(raccourcis, scenes) {
   // Reset : inventaire vidé et retour à l'accueil, comme une toute nouvelle partie
   const reset = bouton('↺ Reset', () => {
     liste.hidden = true
-    viderInventaire()
     allerALaScene(0)
   })
   reset.className += ' mt-2 border-t border-white/20 text-red-300'

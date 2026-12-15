@@ -480,5 +480,5 @@ export function bureau(terminer) {
     if (!fenetre.contains(e.target)) fermer(fenetre)
   }
 
-  afficherRooms([poste])
+  afficherRooms([poste], 0, 'Le poste de surveillance')
 }
