@@ -128,10 +128,22 @@ export function afficherEcran({ fond, couleur, voile, titre, texte, bouton, note
 
 // Affiche les rooms d'un cauchemar, en commençant par la première.
 // S'il y en a plusieurs, des flèches à gauche et à droite permettent de passer de l'une à l'autre.
-export function afficherRooms(rooms, numero = 0) {
+export function afficherRooms(rooms, numero = 0, lieu = '') {
   // Le modulo (%) fait une boucle : après la dernière room, on revient à la première
   const aller = (pas) => afficherRooms(rooms, (numero + pas + rooms.length) % rooms.length)
-  afficherRoom(rooms[numero], rooms.length > 1 ? aller : null)
+  // Seul l'appel initial fournit le lieu, les flèches ne le répètent pas.
+  afficherRoom(rooms[numero], rooms.length > 1 ? aller : null, lieu)
+}
+
+function afficherLieu(lieu) {
+  const titre = document.createElement('p')
+  titre.className =
+    'pointer-events-none fixed top-[4vh] left-[3vw] z-30 bg-black/65 px-4 py-2 font-serif text-[clamp(1rem,2vw,2rem)] tracking-wider text-white'
+  titre.textContent = lieu
+  jeu.append(titre)
+  gsap.timeline({ onComplete: () => titre.remove() })
+    .from(titre, { opacity: 0, y: -6, duration: 0.5 })
+    .to(titre, { opacity: 0, duration: 0.7, delay: 2 })
 }
 
 // Affiche une room. Voir src/scenes/black.js pour un exemple simple.
@@ -144,6 +156,7 @@ export function afficherRooms(rooms, numero = 0) {
 async function afficherRoom(
   { nom, image, couleur = '#111', cadrage = '50% 50%', filtre = '', zones = [], items = [], preparer },
   aller,
+  lieu,
 ) {
   jeu.inert = true // pas de clic pendant le chargement de l'image
 
@@ -181,6 +194,7 @@ async function afficherRoom(
 
   cacherScene(() => {
     jeu.append(room)
+    if (lieu) afficherLieu(lieu)
     document.querySelector('#inventory').hidden = false
     nettoyer = preparer?.(room) ?? null
     // Les flèches sont ajoutées en dernier pour rester au-dessus du reste

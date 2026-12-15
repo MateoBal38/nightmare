@@ -21,7 +21,7 @@ export function black(terminer) {
     }
   }
 
-  afficherRooms([parking])
+  afficherRooms([parking], 0, 'Metropolis')
 }
 
 // Taille de la lampe torche, en % de la largeur de la room (plus petit = plus difficile)

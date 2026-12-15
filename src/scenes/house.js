@@ -65,5 +65,5 @@ export function house(terminer) {
     }
   }
 
-  afficherRooms([dehors, dedans])
+  afficherRooms([dehors, dedans], 0, 'La maison')
 }

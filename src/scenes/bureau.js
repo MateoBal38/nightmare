@@ -110,5 +110,5 @@ export function bureau(terminer) {
     }
   }
 
-  afficherRooms([poste])
+  afficherRooms([poste], 0, 'Le poste de surveillance')
 }

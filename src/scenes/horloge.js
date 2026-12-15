@@ -273,5 +273,5 @@ export function horloge(terminer) {
     tournerAiguilles()
   }
 
-  afficherRooms([murDHorloges, salle])
+  afficherRooms([murDHorloges, salle], 0, 'La salle des horloges')
 }
