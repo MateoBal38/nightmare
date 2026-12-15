@@ -3,9 +3,9 @@ import { afficherRooms, afficherMessage, placer, reussir } from '../engine/scene
 
 // Mécanique : les 8 écrans du mur sont en NO SIGNAL. Le joueur fouille le terminal
 // (ls, cd, cat) ; chaque bonne étape rallume un écran. Au bout du chemin, mdp.txt
-// donne le code de la porte de droite.
+// donne le code du boîtier électrique du mur de gauche (voyant rouge).
 // Solution : ls, cd cameras, ls, cd archives, ls, cd 2h47, ls, cat mdp.txt,
-// puis taper le mot de passe sur la porte.
+// puis taper le mot de passe sur le boîtier à code du mur de gauche.
 
 // ---------------------------------------------------------------------------
 // Réglages faciles à modifier
@@ -26,7 +26,7 @@ const FICHIERS = {
         cam04: { 'flux.log': 'Signal perdu à 2h47.' },
         archives: {
           '2h47': {
-            'mdp.txt': `Porte de sortie : ${MOT_DE_PASSE}`,
+            'mdp.txt': `Code du boîtier : ${MOT_DE_PASSE}`,
           },
         },
       },
@@ -72,9 +72,9 @@ const ECRANS = [
   [[1724, 430], [2117, 407], [2117, 652], [1724, 650]],
 ]
 
-// Écran vert du terminal et porte de droite, en % de la room
+// Écran vert du terminal et boîtier électrique du mur de gauche, en % de la room
 const TERMINAL = { x: 41.3, y: 48.6, largeur: 17.5, hauteur: 16.9 }
-const PORTE = { x: 93.6, y: 9, largeur: 6.4, hauteur: 80 }
+const BOITIER = { x: 9, y: 37.3, largeur: 3.3, hauteur: 6.1 }
 
 // Transforme 4 coins en pixels en une position en % + un clip-path qui suit la forme de l'écran
 function zoneEcran(coins) {
@@ -113,25 +113,30 @@ export function bureau(terminer) {
   let sortie = null // zone de texte de la modale
   let saisie = null // champ de commande de la modale
   let invite = null // "gardien@poste:~$" devant le champ
-  let porte = null // modale du code de la porte
+  let clavier = null // modale de saisie du code du boîtier
 
   const poste = {
     nom: 'Bureau - Poste de surveillance',
     image: 'img/bureaux.png',
     zones: [
       { nom: 'Terminal', ...TERMINAL, action: ouvrirTerminal },
-      { nom: 'Porte', ...PORTE, action: ouvrirPorte },
+      { nom: 'Boîtier', ...BOITIER, action: ouvrirClavier },
     ],
     preparer(room) {
       ecrans = ECRANS.map((coins) => creerEcran(room, zoneEcran(coins)))
       creerMiniTerminal(room)
       creerFenetreTerminal(room)
-      creerPorte(room)
+      creerClavier(room)
+      creerVoyant(room)
 
       afficher('Poste de surveillance - session gardien', "Tape 'help' pour l'aide.", '')
       afficherMessage('Plus aucun signal. Le terminal du bureau est encore allumé.')
       document.addEventListener('keydown', echap)
-      return () => document.removeEventListener('keydown', echap)
+      document.addEventListener('pointerdown', clicAcote)
+      return () => {
+        document.removeEventListener('keydown', echap)
+        document.removeEventListener('pointerdown', clicAcote)
+      }
     },
   }
 
@@ -218,11 +223,12 @@ export function bureau(terminer) {
         afficher(argument) // ls sur un fichier affiche juste son nom
         return chemin
       }
-      // Les dossiers finissent par "/" pour les distinguer des fichiers
-      const noms = Object.entries(element).map(([nom, contenu]) =>
-        typeof contenu === 'object' ? `${nom}/` : nom,
-      )
-      afficher(noms.join('   ') || '(vide)')
+      // Comme sous Fedora : les dossiers en bleu gras, les fichiers en blanc
+      const noms = Object.entries(element).flatMap(([nom, contenu], i) => [
+        { texte: i > 0 ? '   ' : '' },
+        { texte: nom, classe: typeof contenu === 'object' ? 'dossier' : '' },
+      ])
+      afficher(noms.length > 0 ? noms : '')
       return chemin
     },
 
@@ -247,7 +253,7 @@ export function bureau(terminer) {
   }
 
   function executer(texte) {
-    afficher(`${invitation()} ${texte}`)
+    afficher(ligneCommande(texte))
     const [nom, argument] = texte.trim().split(/\s+/)
     if (!nom) return
 
@@ -273,7 +279,7 @@ export function bureau(terminer) {
 
     majEcrans()
     if (avancement === ETAPES.length && nom === 'cat') {
-      afficher('', 'Tous les écrans sont allumés. Quelque chose vous regarde.')
+      afficherMessage('Un boîtier à code clignote sur le mur, à gauche.')
     }
   }
 
@@ -284,58 +290,81 @@ export function bureau(terminer) {
     return chemin === dossierParent || chemin.startsWith(dossierParent + '/')
   }
 
+
   // --- Affichage du terminal -----------------------------------------------
 
+  // Invite façon Fedora : [gardien@poste ~]$ (seul le nom du dossier courant est affiché)
   function invitation() {
-    const court = dossier.replace(DOSSIER_DEPART, '~')
-    return `gardien@poste:${court}$`
+    const nom = dossier === DOSSIER_DEPART ? '~' : dossier.split('/').pop() || '/'
+    return `[gardien@poste ${nom}]$`
   }
 
-  // Ajoute des lignes dans le terminal (mini et grand)
+  // Une ligne de commande tapée : invite en vert, commande en blanc
+  function ligneCommande(texte) {
+    return [{ texte: invitation(), classe: 'invite' }, { texte: ` ${texte}` }]
+  }
+
+  // Ajoute des lignes dans le terminal (aperçu et fenêtre).
+  // Une ligne est soit un texte (en blanc), soit une liste de morceaux { texte, classe }.
   function afficher(...nouvelles) {
     lignes.push(...nouvelles)
     if (sortie) {
-      sortie.textContent = lignes.join('\n')
+      dessinerLignes(sortie, lignes)
       sortie.scrollTop = sortie.scrollHeight
     }
     if (invite) invite.textContent = invitation()
-    // L'écran vert ne montre que les dernières lignes
-    if (mini) mini.textContent = [...lignes.slice(-6), `${invitation()} █`].join('\n')
+    // L'écran vert ne montre que les dernières lignes, avec un curseur
+    if (mini) dessinerLignes(mini, [...lignes.slice(-6), [...ligneCommande(''), { texte: '█' }]])
+  }
+
+  function dessinerLignes(conteneur, liste) {
+    conteneur.replaceChildren(
+      ...liste.map((ligne) => {
+        const div = document.createElement('div')
+        const morceaux = typeof ligne === 'string' ? [{ texte: ligne }] : ligne
+        for (const { texte, classe } of morceaux) {
+          const span = document.createElement('span')
+          span.textContent = texte
+          if (classe) span.className = classe
+          div.append(span)
+        }
+        if (!div.textContent) div.textContent = '\u00a0' // garde la hauteur d'une ligne vide
+        return div
+      }),
+    )
   }
 
   function creerMiniTerminal(room) {
-    mini = placer(document.createElement('pre'), TERMINAL)
+    mini = placer(document.createElement('div'), TERMINAL)
     mini.className =
-      'ecran-crt pointer-events-none overflow-hidden p-[0.5cqw] font-mono text-[0.75cqw] leading-tight whitespace-pre-wrap'
+      'terminal pointer-events-none overflow-hidden p-[0.5cqw] text-[0.7cqw] leading-tight whitespace-pre-wrap'
     room.append(mini)
   }
 
+  // Fenêtre du terminal : posée sur le bas de la room (écran vert + bureau),
+  // pour laisser voir le mur d'écrans au-dessus. Pas de fond assombri.
   function creerFenetreTerminal(room) {
     fenetre = document.createElement('div')
-    fenetre.className = 'absolute inset-0 z-20 hidden place-items-center bg-black/70'
-    fenetre.addEventListener('click', (e) => {
-      if (e.target === fenetre) fermer(fenetre) // clic à côté = fermer
-    })
+    fenetre.className =
+      'terminal absolute top-[48%] left-1/2 z-20 hidden h-[25cqw] w-[44cqw] -translate-x-1/2 flex-col rounded-[0.5cqw] text-[0.95cqw] shadow-[0_1cqw_3cqw_rgb(0_0_0/0.8)]'
 
     fenetre.innerHTML = `
-      <div class="ecran-crt flex h-[36cqw] w-[62cqw] flex-col rounded-md border border-green-900 font-mono text-[1.1cqw] shadow-[0_0_4cqw_rgb(34_197_94/0.25)]">
-        <div class="flex items-center justify-between border-b border-green-900 px-[1cqw] py-[0.4cqw] text-[0.9cqw] text-green-600">
-          <span>gardien@poste — terminal</span>
-          <button data-fermer class="cursor-pointer px-[0.5cqw] hover:text-green-300" title="Fermer (Échap)">✕</button>
-        </div>
-        <pre data-sortie class="flex-1 overflow-y-auto px-[1cqw] pt-[0.8cqw] leading-snug whitespace-pre-wrap"></pre>
-        <label class="flex gap-[0.6cqw] px-[1cqw] pb-[0.8cqw]">
-          <span data-invite class="whitespace-nowrap"></span>
-          <input data-saisie class="flex-1 bg-transparent text-inherit caret-green-300 outline-none"
-            autocomplete="off" autocapitalize="off" spellcheck="false" />
-        </label>
-      </div>`
+      <div class="relative flex items-center justify-center rounded-t-[0.5cqw] bg-[#2b2b2b] py-[0.4cqw] text-[0.85cqw] font-bold text-white/80">
+        <span>gardien@poste:~</span>
+        <button data-fermer class="absolute right-[0.6cqw] grid size-[1.3cqw] cursor-pointer place-items-center rounded-full bg-white/10 text-[0.7cqw] hover:bg-white/25" title="Fermer (Échap)">✕</button>
+      </div>
+      <div data-sortie class="flex-1 overflow-y-auto px-[0.8cqw] pt-[0.6cqw] leading-snug whitespace-pre-wrap"></div>
+      <label class="flex gap-[0.5cqw] px-[0.8cqw] pb-[0.6cqw]">
+        <span data-invite class="invite whitespace-nowrap"></span>
+        <input data-saisie class="min-w-0 flex-1 bg-transparent text-white caret-white outline-none"
+          autocomplete="off" autocapitalize="off" spellcheck="false" />
+      </label>`
 
     sortie = fenetre.querySelector('[data-sortie]')
     saisie = fenetre.querySelector('[data-saisie]')
     invite = fenetre.querySelector('[data-invite]')
     fenetre.querySelector('[data-fermer]').addEventListener('click', () => fermer(fenetre))
-    // Un clic n'importe où dans la fenêtre remet le curseur dans le champ
+    // Un clic dans le texte remet le curseur dans le champ
     sortie.addEventListener('click', () => saisie.focus())
 
     let position = 0 // position dans l'historique (flèche haut / bas)
@@ -359,47 +388,58 @@ export function bureau(terminer) {
   }
 
   function ouvrirTerminal() {
+    fermer(clavier)
     ouvrir(fenetre)
-    afficher() // rafraîchit le texte de la grande fenêtre
+    afficher() // rafraîchit le texte de la fenêtre
     saisie.focus()
   }
 
-  // --- Porte à code --------------------------------------------------------
+  // --- Boîtier à code ------------------------------------------------------
 
-  function creerPorte(room) {
-    porte = document.createElement('div')
-    porte.className = 'absolute inset-0 z-20 hidden place-items-center bg-black/70'
-    porte.addEventListener('click', (e) => {
-      if (e.target === porte) fermer(porte)
+  // Petit voyant rouge qui clignote sur le boîtier, pour attirer l'œil
+  function creerVoyant(room) {
+    const voyant = document.createElement('div')
+    voyant.className = 'voyant pointer-events-none absolute'
+    voyant.style.left = `${BOITIER.x + BOITIER.largeur * 0.7}%`
+    voyant.style.top = `${BOITIER.y + BOITIER.hauteur * 0.2}%`
+    room.append(voyant)
+  }
+
+  function creerClavier(room) {
+    clavier = document.createElement('div')
+    clavier.className = 'absolute inset-0 z-20 hidden place-items-center bg-black/70'
+    clavier.addEventListener('click', (e) => {
+      if (e.target === clavier) fermer(clavier) // clic à côté = fermer
     })
 
-    porte.innerHTML = `
+    clavier.innerHTML = `
       <form data-boitier class="flex w-[30cqw] flex-col gap-[1.2cqw] rounded-md border border-white/30 bg-neutral-950 p-[2cqw] font-mono text-[1.2cqw]">
-        <p class="tracking-widest text-white/70">PORTE VERROUILLÉE</p>
+        <p class="tracking-widest text-white/70">BOÎTIER À CODE</p>
         <input data-code class="border border-white/30 bg-black px-[1cqw] py-[0.6cqw] tracking-[0.3em] uppercase outline-none focus:border-white/70"
           placeholder="MOT DE PASSE" autocomplete="off" spellcheck="false" />
         <button class="cursor-pointer border border-white/30 py-[0.6cqw] hover:bg-white/10">VALIDER</button>
       </form>`
 
-    const boitier = porte.querySelector('[data-boitier]')
-    const code = porte.querySelector('[data-code]')
+    const boitier = clavier.querySelector('[data-boitier]')
+    const code = clavier.querySelector('[data-code]')
 
     boitier.addEventListener('submit', (e) => {
       e.preventDefault() // pas de rechargement de la page
       if (code.value.trim().toUpperCase() === MOT_DE_PASSE) {
-        fermer(porte)
+        fermer(clavier)
         onSuccess()
       } else {
         refuser(boitier, code)
       }
     })
 
-    room.append(porte)
+    room.append(clavier)
   }
 
-  function ouvrirPorte() {
-    ouvrir(porte)
-    porte.querySelector('[data-code]').focus()
+  function ouvrirClavier() {
+    fermer(fenetre)
+    ouvrir(clavier)
+    clavier.querySelector('[data-code]').focus()
   }
 
   // Mauvais code : le boîtier tremble et passe au rouge, puis le champ se vide
@@ -414,24 +454,30 @@ export function bureau(terminer) {
 
   // Bon code : à brancher sur la suite. Pour l'instant, on termine le cauchemar.
   function onSuccess() {
-    reussir('La porte cède. Derrière, les yeux se ferment un par un.', terminer)
+    reussir('Le boîtier cède. Un par un, les yeux se ferment.', terminer)
   }
 
-  // --- Ouverture / fermeture des modales -------------------------------------
+  // --- Ouverture / fermeture des fenêtres ------------------------------------
 
   function ouvrir(modale) {
-    modale.classList.replace('hidden', 'grid')
+    modale.classList.replace('hidden', modale === fenetre ? 'flex' : 'grid')
     gsap.fromTo(modale, { opacity: 0 }, { opacity: 1, duration: 0.2 })
   }
 
   function fermer(modale) {
-    modale.classList.replace('grid', 'hidden')
+    modale.classList.remove('flex', 'grid')
+    modale.classList.add('hidden')
   }
 
   function echap(e) {
     if (e.key !== 'Escape') return
     fermer(fenetre)
-    fermer(porte)
+    fermer(clavier)
+  }
+
+  // Un clic en dehors du terminal le ferme (le terminal n'a pas de fond assombri)
+  function clicAcote(e) {
+    if (!fenetre.contains(e.target)) fermer(fenetre)
   }
 
   afficherRooms([poste])
