@@ -21,8 +21,27 @@
   85% { opacity: 0.4; }
 }
 
+.lumiere-ascenseur {
+  mask-image: radial-gradient(ellipse 20% 76% at 50% 26%, black 15%, #0009 65%, transparent);
+  mix-blend-mode: screen;
+  filter: sepia(0.35) hue-rotate(155deg) brightness(1.3);
+  opacity: 0.4;
+  animation: neon-ascenseur 5.7s linear infinite;
+}
+
+@keyframes neon-ascenseur {
+  0%, 100% { opacity: 0.32; }
+  7%, 14%, 39%, 72% { opacity: 0.52; }
+  9%, 17%, 18%, 41%, 74%, 85% { opacity: 0.06; }
+  20%, 45%, 88% { opacity: 0.65; }
+  25%, 54%, 68%, 91% { opacity: 0.23; }
+  30%, 59%, 95% { opacity: 0.38; }
+}
+
+.debug-metropolis-eclaire .lumiere-ascenseur { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
-  .lampadaire-metropolis { animation: none; }
+  .lampadaire-metropolis, .lumiere-ascenseur { animation: none; }
 }
 
 /* Plein écran, sans scroll */

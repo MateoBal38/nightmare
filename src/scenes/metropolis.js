@@ -67,7 +67,15 @@ export function metropolis(terminer) {
   const ascenseur = {
     nom: 'Metropolis - Ascenseur',
     image: 'img/metropolis/elevator.png',
-    preparer: ajouterObscurite,
+    preparer(room) {
+      ajouterObscurite(room)
+      // Révéler les détails des portes à travers le noir, sans masquer la torche.
+      const fond = room.querySelector('img')
+      if (!fond) return
+      const lumiere = fond.cloneNode()
+      lumiere.classList.add('lumiere-ascenseur', 'pointer-events-none')
+      room.append(lumiere)
+    },
     fleches: { gauche: retourRue },
     zones: [{
       nom: 'Portes de l’ascenseur',
