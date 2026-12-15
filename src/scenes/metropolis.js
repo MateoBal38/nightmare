@@ -143,10 +143,26 @@ export function metropolis(terminer) {
     }],
   }
 
+  function preparerBoutons(room) {
+    const corps = document.createElement('img')
+    corps.src = 'img/metropolis/monster_elevator_headless.png'
+    corps.alt = 'Une créature encadre le panneau de l’ascenseur'
+    corps.className = 'pointer-events-none absolute inset-0 h-full w-full'
+
+    // Pose de référence sur le décor 2560 × 1440. La tête pivote sur son centre.
+    const tete = document.createElement('img')
+    tete.src = 'img/metropolis/monster_head.png'
+    tete.alt = ''
+    tete.className = 'pointer-events-none absolute left-[80.6%] top-[45.3%] w-[25.04%] -translate-x-1/2 -translate-y-1/2'
+    tete.style.transform = 'rotate(-124.4deg)'
+    eclairerDecor(room, 'lumiere-boutons')
+    room.append(corps, tete)
+  }
+
   const boutons = {
     nom: 'Metropolis - Boutons de l’ascenseur',
     image: 'img/metropolis/elevator_buttons.png',
-    preparer: (room) => eclairerDecor(room, 'lumiere-boutons'),
+    preparer: preparerBoutons,
     fleches: { gauche: () => afficherRooms([ascenseur]) },
     // Sortie provisoire en attendant l’énigme de Metropolis.
     zones: [{
