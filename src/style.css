@@ -69,7 +69,31 @@
 
 .debug-metropolis-eclaire :is(.lumiere-ascenseur, .lumiere-boutons) { display: none; }
 
+.touche-etage {
+  position: absolute;
+  translate: -50% -50%;
+  height: 4%;
+  border-radius: 999px;
+  cursor: pointer;
+  box-shadow: inset 0 0 0.45cqw #ff382a, 0 0 0.45cqw #ff241566;
+  background: #ff27151a;
+  animation: pulsation-etage 2.6s ease-in-out infinite;
+}
+
+@keyframes pulsation-etage {
+  0%, 100% { opacity: 0.12; }
+  45% { opacity: 0.78; }
+}
+
+.touche-etage:is(:hover, :focus-visible, :active) {
+  animation: none;
+  box-shadow: inset 0 0 0.65cqw #ff4838, 0 0 0.6cqw #ff241599;
+}
+
+.touche-etage:active { background: #ff433966; }
+
 @media (prefers-reduced-motion: reduce) {
+  .touche-etage { animation: none; }
   .lampadaire-metropolis, .lumiere-ascenseur, .lumiere-boutons { animation: none; }
 }
 

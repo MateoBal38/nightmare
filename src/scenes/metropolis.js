@@ -3,6 +3,20 @@ import { afficherRooms, reussir } from '../engine/scenes.js'
 const QUESTION = 'Je te suis dans la lumière et disparais dans le noir. Qui suis-je ?'
 const REPONSE = 'ombre'
 
+// Étage, centre (x, y) et largeur en pixels sur elevator_buttons.png (2560 × 1440).
+const ETAGES = [
+  [24, 1074, 291], [25, 1250, 294], [26, 1412, 304], [27, 1561, 303],
+  [20, 1089, 369], [21, 1265, 379], [22, 1425, 396], [23, 1570, 398],
+  [16, 1097, 443], [17, 1271, 461], [18, 1429, 486], [19, 1574, 492],
+  [11, 1098, 513], [12, 1267, 536], [14, 1423, 568], [15, 1570, 579],
+  [7, 1092, 583], [8, 1256, 611], [9, 1411, 646], [10, 1562, 660],
+  ['3M', 1164, 663], [5, 1319, 700], [6, 1472, 731],
+  [3, 1140, 733, 190], [4, 1467, 796, 194],
+  ['Lobby', 1129, 798, 182], [2, 1455, 856, 194],
+  ['A', 1206, 878], ['B', 1356, 908], ['C', 1128, 933],
+  ['D', 1275, 957], ['E', 1429, 978],
+]
+
 export function metropolis(terminer) {
   let passageLibre = false
   // Conserver la position du faisceau entre les vues.
@@ -157,6 +171,24 @@ export function metropolis(terminer) {
     tete.style.transform = 'rotate(-124.4deg)'
     eclairerDecor(room, 'lumiere-boutons')
     room.append(corps, tete)
+
+    for (const [etage, cx, cy, largeur = 66] of ETAGES) {
+      const touche = document.createElement('button')
+      touche.className = 'touche-etage'
+      touche.setAttribute('aria-label', `Étage ${etage}`)
+      touche.style.left = `${100 * cx / 2560}%`
+      touche.style.top = `${100 * cy / 1440}%`
+      touche.style.width = `${100 * largeur / 2560}%`
+      if (largeur > 100) {
+        touche.style.height = '3%'
+        touche.style.rotate = etage === 3 || etage === 'Lobby' ? '8deg' : '5deg'
+      }
+      // Sortie provisoire en attendant la validation des étages.
+      if (etage === 'Lobby') {
+        touche.addEventListener('click', () => reussir('Les portes se referment.', terminer))
+      }
+      room.append(touche)
+    }
   }
 
   const boutons = {
@@ -164,12 +196,6 @@ export function metropolis(terminer) {
     image: 'img/metropolis/elevator_buttons.png',
     preparer: preparerBoutons,
     fleches: { gauche: () => afficherRooms([ascenseur]) },
-    // Sortie provisoire en attendant l’énigme de Metropolis.
-    zones: [{
-      nom: 'Lobby',
-      x: 40.3, y: 52.8, largeur: 7.6, hauteur: 5,
-      action: () => reussir('Les portes se referment.', terminer),
-    }],
   }
 
   afficherRooms([rue], 0, 'Metropolis')
