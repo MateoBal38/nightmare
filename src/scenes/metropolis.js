@@ -95,14 +95,42 @@ export function metropolis(terminer) {
     fleches: { droite: retourRue },
   }
 
+  function lirePapier(event) {
+    const dialogue = document.createElement('dialog')
+    dialogue.className = 'm-auto bg-transparent backdrop:bg-black/75'
+    dialogue.setAttribute('aria-label', 'Papier trouvé sous le panneau P')
+
+    const papier = document.createElement('img')
+    papier.src = 'img/metropolis/paper.png'
+    papier.alt = 'Une bombe de peinture entourée de points d’interrogation'
+    papier.className = 'size-[min(94vw,92dvh)] object-contain'
+
+    const fermer = document.createElement('button')
+    fermer.className = 'absolute right-0 top-0 size-10 cursor-pointer rounded-full border border-white/50 bg-black/80 text-2xl text-white hover:bg-stone-800'
+    fermer.setAttribute('aria-label', 'Fermer le papier')
+    fermer.textContent = '×'
+    fermer.addEventListener('click', () => dialogue.close())
+    dialogue.addEventListener('close', () => dialogue.remove())
+    dialogue.append(papier, fermer)
+    event.currentTarget.parentElement.append(dialogue)
+    dialogue.showModal()
+  }
+
   const panneau = {
     nom: 'Metropolis - Panneau de parking',
     image: 'img/metropolis/parking_sign.png',
-    zones: [{
-      nom: 'Silhouette au loin',
-      x: 71.2, y: 58, largeur: 3.8, hauteur: 6.5,
-      action: () => afficherMessage(TEXTE_PANNEAU),
-    }],
+    zones: [
+      {
+        nom: 'Papier sous le panneau P',
+        x: 45.7, y: 68.5, largeur: 8, hauteur: 5,
+        action: lirePapier,
+      },
+      {
+        nom: 'Silhouette au loin',
+        x: 71.2, y: 58, largeur: 3.8, hauteur: 6.5,
+        action: () => afficherMessage(TEXTE_PANNEAU),
+      },
+    ],
     preparer: ajouterObscurite,
     fleches: { gauche: retourRue },
   }
