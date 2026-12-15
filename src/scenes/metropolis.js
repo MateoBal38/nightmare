@@ -58,7 +58,7 @@ export function metropolis(terminer) {
     room.append(voile)
 
     function eclairer() {
-      voile.style.background = `radial-gradient(circle 7cqw at ${x}% ${y}%, transparent 20%, rgb(0 0 0 / 0.97))`
+      voile.style.background = `radial-gradient(circle 7cqw at ${x}% ${y}%, transparent 20%, rgb(0 0 0 / 0.99))`
     }
 
     function suivrePointeur(event) {
@@ -206,7 +206,10 @@ export function metropolis(terminer) {
       if (!champ.value.trim() || evaporation) return
       if (normaliser(champ.value) !== normaliser(mot)) {
         champ.select()
-        dialogue.animate([{ translate: '-1% 0' }, { translate: '1% 0' }, { translate: '0 0' }], 240)
+        champ.animate(
+          [{ borderBottomColor: '#ff4545' }, { borderBottomColor: 'rgb(255 255 255 / 0.5)' }],
+          { duration: 700, easing: 'ease-in' },
+        )
         return
       }
 
