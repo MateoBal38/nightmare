@@ -13,7 +13,7 @@ export function ajouterMenuDebug(raccourcis, scenes) {
 
   const liste = document.createElement('div')
   liste.hidden = true
-  liste.className = 'flex flex-col rounded-lg border border-white/40 bg-black/90 p-2'
+  liste.className = 'flex max-h-[calc(100dvh-5rem)] flex-col overflow-y-auto rounded-lg border border-white/40 bg-black/90 p-2'
 
   const titre = (texte) => {
     const p = document.createElement('p')
@@ -39,6 +39,12 @@ export function ajouterMenuDebug(raccourcis, scenes) {
       }),
     )
   }
+
+  const lumiere = bouton('Désactiver l’obscurité', () => {
+    const actif = document.body.classList.toggle('debug-metropolis-eclaire')
+    lumiere.textContent = actif ? 'Réactiver l’obscurité' : 'Désactiver l’obscurité'
+  })
+  liste.append(titre('Metropolis'), lumiere)
 
   liste.append(titre('Inventaire'))
   for (const id of Object.keys(ITEMS)) {

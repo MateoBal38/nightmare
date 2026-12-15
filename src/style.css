@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+.debug-metropolis-eclaire .obscurite-metropolis {
+  display: none;
+}
+
 /* Plein écran, sans scroll */
 html,
 body,
