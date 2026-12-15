@@ -25,6 +25,15 @@ export function metropolis(terminer) {
     room.addEventListener('pointerdown', suivrePointeur)
   }
 
+  function eclairerDecor(room, effet) {
+    ajouterObscurite(room)
+    const fond = room.querySelector('img')
+    if (!fond) return
+    const lumiere = fond.cloneNode()
+    lumiere.classList.add(effet, 'pointer-events-none')
+    room.append(lumiere)
+  }
+
   const retourRue = () => afficherRooms([rue])
   const rue = {
     nom: 'Metropolis - Rue',
@@ -67,15 +76,7 @@ export function metropolis(terminer) {
   const ascenseur = {
     nom: 'Metropolis - Ascenseur',
     image: 'img/metropolis/elevator.png',
-    preparer(room) {
-      ajouterObscurite(room)
-      // Révéler les détails des portes à travers le noir, sans masquer la torche.
-      const fond = room.querySelector('img')
-      if (!fond) return
-      const lumiere = fond.cloneNode()
-      lumiere.classList.add('lumiere-ascenseur', 'pointer-events-none')
-      room.append(lumiere)
-    },
+    preparer: (room) => eclairerDecor(room, 'lumiere-ascenseur'),
     fleches: { gauche: retourRue },
     zones: [{
       nom: 'Portes de l’ascenseur',
@@ -87,7 +88,7 @@ export function metropolis(terminer) {
   const boutons = {
     nom: 'Metropolis - Boutons de l’ascenseur',
     image: 'img/metropolis/elevator_buttons.png',
-    preparer: ajouterObscurite,
+    preparer: (room) => eclairerDecor(room, 'lumiere-boutons'),
     fleches: { gauche: () => afficherRooms([ascenseur]) },
     // Sortie provisoire en attendant l’énigme de Metropolis.
     zones: [{
