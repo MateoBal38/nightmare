@@ -1,7 +1,12 @@
-import { afficherRooms, reussir } from '../engine/scenes.js'
+import gsap from 'gsap'
+import { afficherMessage, afficherRooms, reussir } from '../engine/scenes.js'
 
 const QUESTION = 'Je te suis dans la lumière et disparais dans le noir. Qui suis-je ?'
 const REPONSE = 'ombre'
+const BON_ETAGE = 6
+const TEXTE_ARBRE = 'L’ombre de l’arbre vient de cligner des yeux.'
+const TEXTE_PANNEAU = 'Cette chose était plus loin, tout à l’heure.'
+const INDICE = '« Tu cherches au mauvais endroit… Retourne dans la rue. Regarde de plus près le panneau P. »'
 
 // Étage, centre (x, y) et largeur en pixels sur elevator_buttons.png (2560 × 1440).
 const ETAGES = [
@@ -81,6 +86,11 @@ export function metropolis(terminer) {
   const parking = {
     nom: 'Metropolis - Parking',
     image: 'img/metropolis/parking.png',
+    zones: [{
+      nom: 'Ombre au pied de l’arbre',
+      x: 65, y: 77, largeur: 5.5, hauteur: 16,
+      action: () => afficherMessage(TEXTE_ARBRE),
+    }],
     preparer: ajouterObscurite,
     fleches: { droite: retourRue },
   }
@@ -88,6 +98,11 @@ export function metropolis(terminer) {
   const panneau = {
     nom: 'Metropolis - Panneau de parking',
     image: 'img/metropolis/parking_sign.png',
+    zones: [{
+      nom: 'Silhouette au loin',
+      x: 71.2, y: 58, largeur: 3.8, hauteur: 6.5,
+      action: () => afficherMessage(TEXTE_PANNEAU),
+    }],
     preparer: ajouterObscurite,
     fleches: { gauche: retourRue },
   }
@@ -172,6 +187,43 @@ export function metropolis(terminer) {
     eclairerDecor(room, 'lumiere-boutons')
     room.append(corps, tete)
 
+    const grosPlan = document.createElement('div')
+    grosPlan.className = 'pointer-events-none absolute inset-0 z-10 grid place-items-center overflow-hidden bg-black invisible'
+    const visage = document.createElement('img')
+    visage.src = 'img/metropolis/monster_jumpscare.png'
+    visage.alt = ''
+    visage.className = 'absolute h-full'
+    grosPlan.append(visage)
+    room.append(grosPlan)
+
+    let attaque
+    function choisirEtage(etage) {
+      if (room.inert) return
+      room.inert = true
+      document.querySelector('#message')?.remove()
+      if (etage === BON_ETAGE) {
+        reussir('Les portes se referment.', terminer)
+        return
+      }
+
+      const reduire = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      attaque = gsap.timeline({
+        onComplete() {
+          room.inert = false
+          afficherMessage(INDICE)
+        },
+      })
+      // La tête se redresse, fixe le joueur, puis le visage surgit.
+      attaque
+        .to(tete, { rotation: 0, duration: reduire ? 0 : 0.8, ease: 'power2.inOut' })
+        .set(grosPlan, { visibility: 'visible' }, '+=0.3')
+        .fromTo(visage,
+          { scale: reduire ? 1.4 : 0.55, xPercent: reduire ? 0 : 72 },
+          { scale: reduire ? 1.4 : 1.95, xPercent: 0, duration: 0.16, ease: 'power3.out' })
+        .set(tete, { rotation: -124.4 })
+        .set(grosPlan, { visibility: 'hidden' }, '+=0.75')
+    }
+
     for (const [etage, cx, cy, largeur = 66] of ETAGES) {
       const touche = document.createElement('button')
       touche.className = 'touche-etage'
@@ -183,12 +235,10 @@ export function metropolis(terminer) {
         touche.style.height = '3%'
         touche.style.rotate = etage === 3 || etage === 'Lobby' ? '8deg' : '5deg'
       }
-      // Sortie provisoire en attendant la validation des étages.
-      if (etage === 'Lobby') {
-        touche.addEventListener('click', () => reussir('Les portes se referment.', terminer))
-      }
+      touche.addEventListener('click', () => choisirEtage(etage))
       room.append(touche)
     }
+    return () => attaque?.kill()
   }
 
   const boutons = {
