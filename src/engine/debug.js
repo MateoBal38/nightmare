@@ -49,6 +49,15 @@ export function ajouterMenuDebug(raccourcis, scenes) {
   }
   liste.append(bouton('Vider', viderInventaire))
 
+  // Reset : inventaire vidé et retour à l'accueil, comme une toute nouvelle partie
+  const reset = bouton('↺ Reset', () => {
+    liste.hidden = true
+    viderInventaire()
+    allerALaScene(0)
+  })
+  reset.className += ' mt-2 border-t border-white/20 text-red-300'
+  liste.append(reset)
+
   const ouvrir = bouton('🐞', () => (liste.hidden = !liste.hidden))
   ouvrir.className = 'cursor-pointer rounded-full bg-black/60 px-3 py-2 text-lg hover:bg-white/20'
   ouvrir.title = 'Menu debug'

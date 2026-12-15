@@ -1,12 +1,12 @@
 import gsap from 'gsap'
-import { afficherRooms, afficherMessage, reussir, placer, envoyerDansInventaire } from '../engine/scenes.js'
+import { afficherRooms, afficherMessage, reussir, envoyerDansInventaire } from '../engine/scenes.js'
 import { possedeItem, dessinerItem } from '../engine/inventory.js'
 
 // Mécanique :
 //   room 1 : trois horloges ont encore des aiguilles. Leurs heures s'additionnent :
 //            4 h + 6 h 10 + 40 min = 10 h 50.
 //            Une horloge fondue se déplace : derrière, une montre à gousset.
-//   room 2 : on clique sur le carré du mur avec la montre : il s'éveille. On y règle 10 h 50 pour ouvrir la porte.
+//   room 2 : avec la montre, le carré du mur s'ouvre. On y règle 10 h 50 pour ouvrir la porte.
 const SOLUTION = { heure: 10, minute: 50 }
 
 // Position de départ de l'horloge fondue (en % de la room), dans le trou en haut à droite
@@ -19,9 +19,9 @@ export function horloge(terminer) {
   let heure = 12
   let minute = 0
   let porteOuverte = false
-  let mecanismeDebloque = false
-  // Éléments de la salle affichée, et animation de déblocage en cours
-  let salleAffichee = null
+  // Devient vrai quand la montre a servi à ouvrir le carré du mur
+  let carreDeverrouille = false
+  // Animation de la montre en cours (arrêtée si on quitte la room)
   let animation = null
   // Gardée ici pour que l'horloge fondue reste où on l'a laissée en revenant dans la room
   const positionAmo = { ...DEPART_AMO }
@@ -70,22 +70,12 @@ export function horloge(terminer) {
     ],
     preparer(room) {
       ajouterMecanisme(room)
-      const lueur = ajouterLueur(room)
-      salleAffichee = { room, lueur }
-
-      if (mecanismeDebloque) {
-        gsap.set(lueur, { opacity: 1 })
-        pulser(lueur)
-      }
       afficherMessage('Une porte de lumière, et un carré étrange dans le mur du fond.')
-
-      // En quittant la room : on arrête les animations
+      // En quittant la room : on arrête l'animation de la montre
       return () => {
-        salleAffichee = null
         animation?.kill()
         animation = null
         document.querySelector('#montre-volante')?.remove()
-        gsap.killTweensOf(room.querySelectorAll('*'))
       }
     },
   }
@@ -98,14 +88,57 @@ export function horloge(terminer) {
     }
   }
 
-  function ouvrirMecanisme() {
-    if (mecanismeDebloque) {
+  // Le carré ne s'ouvre que si on a la montre.
+  // La première fois, la montre sort de l'inventaire pour aller le déverrouiller.
+  function ouvrirMecanisme(e) {
+    if (carreDeverrouille) {
       document.querySelector('#mecanisme').classList.remove('hidden')
     } else if (possedeItem('montre')) {
-      animation = debloquer(salleAffichee.room, salleAffichee.lueur)
+      if (!animation) animation = deverrouiller(e.currentTarget)
     } else {
       afficherMessage("Un carré de pierre froide, gravé d'un petit cadran. Il attend quelque chose qui fait tic-tac.")
     }
+  }
+
+  // La montre file de l'inventaire jusqu'au carré en tournant, s'y enfonce, puis le mécanisme s'ouvre
+  function deverrouiller(carre) {
+    const room = carre.parentElement
+    room.inert = true // pas de clic pendant l'animation
+
+    const depart = document.querySelector('#inventory').getBoundingClientRect()
+    const arrivee = carre.getBoundingClientRect()
+    const montre = dessinerItem('montre')
+    montre.id = 'montre-volante'
+    montre.className = 'pointer-events-none fixed z-40 size-12 object-contain'
+    montre.style.left = `${depart.left + depart.width / 2 - 24}px`
+    montre.style.top = `${depart.top + depart.height / 2 - 24}px`
+    document.body.append(montre)
+
+    afficherMessage('La montre tremble dans ta poche...')
+
+    return gsap
+      .timeline({
+        onComplete: () => {
+          montre.remove()
+          room.inert = false
+          animation = null
+          carreDeverrouille = true
+          afficherMessage('Un cliquetis. Le carré du mur se déverrouille.')
+          ouvrirMecanisme()
+        },
+      })
+      .to(montre, { scale: 1.4, duration: 0.3, ease: 'back.out(3)' })
+      .to(montre, {
+        left: arrivee.left + arrivee.width / 2 - 24,
+        top: arrivee.top + arrivee.height / 2 - 24,
+        scale: 1,
+        rotation: 720,
+        duration: 1.3,
+        ease: 'power2.inOut',
+      })
+      // La montre tourne sur place comme une clé, puis s'enfonce dans le mur
+      .to(montre, { rotation: '+=90', duration: 0.25, ease: 'power1.inOut', yoyo: true, repeat: 1 })
+      .to(montre, { scale: 0, opacity: 0, duration: 0.4, ease: 'power2.in' })
   }
 
   // ---------- Room 1 : l'horloge fondue et la montre ----------
@@ -183,72 +216,6 @@ export function horloge(terminer) {
   }
 
   // ---------- Room 2 : le carré du mur et le mécanisme ----------
-
-  // Cadre doré posé sur le carré du mur, invisible tant que la montre n'a pas servi
-  function ajouterLueur(room) {
-    const lueur = document.createElement('div')
-    lueur.className =
-      'pointer-events-none rounded-sm border-2 border-amber-200 opacity-0 shadow-[0_0_2cqw_0.5cqw_#fbbf24]'
-    placer(lueur, { x: 51.7, y: 55.8, largeur: 4.8, hauteur: 8.5 })
-    // Petit cadran gravé au centre
-    lueur.innerHTML = `
-      <svg viewBox="0 0 100 100" class="h-full w-full p-[12%]" fill="none" stroke="#fde68a" stroke-width="5">
-        <circle cx="50" cy="50" r="44" />
-        <line class="aiguille" x1="50" y1="50" x2="50" y2="18" stroke-linecap="round" />
-      </svg>`
-    room.append(lueur)
-    return lueur
-  }
-
-  function pulser(lueur) {
-    gsap.to(lueur, { boxShadow: '0 0 0.5cqw 0.1cqw #fbbf24', duration: 1.2, repeat: -1, yoyo: true })
-    gsap.to(lueur.querySelector('.aiguille'), {
-      rotation: 360,
-      svgOrigin: '50 50',
-      duration: 6,
-      repeat: -1,
-      ease: 'none',
-    })
-  }
-
-  // Animation : la montre sort de l'inventaire, file vers le carré, et le carré s'illumine
-  function debloquer(room, lueur) {
-    mecanismeDebloque = true
-    room.inert = true // pas de clic pendant l'animation
-
-    const depart = document.querySelector('#inventory').getBoundingClientRect()
-    const arrivee = lueur.getBoundingClientRect()
-    const montre = dessinerItem('montre')
-    montre.id = 'montre-volante'
-    montre.className = 'pointer-events-none fixed z-40 size-12 object-contain'
-    montre.style.left = `${depart.left + depart.width / 2 - 24}px`
-    montre.style.top = `${depart.top + depart.height / 2 - 24}px`
-    document.body.append(montre)
-
-    afficherMessage('La montre tremble dans ta poche...')
-
-    return gsap
-      .timeline({
-        delay: 0.3,
-        onComplete: () => {
-          room.inert = false
-          pulser(lueur)
-          afficherMessage("Le carré du mur s'est éveillé. Il attend une heure.")
-          ouvrirMecanisme()
-        },
-      })
-      .to(montre, {
-        left: arrivee.left + arrivee.width / 2 - 24,
-        top: arrivee.top + arrivee.height / 2 - 24,
-        rotation: 720,
-        duration: 1.4,
-        ease: 'power2.inOut',
-      })
-      .to(montre, { scale: 0, opacity: 0, duration: 0.4 })
-      .fromTo(lueur, { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.6, ease: 'back.out(2)' }, '<')
-      .call(() => montre.remove())
-      .fromTo(lueur, { filter: 'brightness(3)' }, { filter: 'brightness(1)', duration: 0.8 })
-  }
 
   // Panneau avec une horloge à régler, caché au début
   function ajouterMecanisme(room) {
