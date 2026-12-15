@@ -8,7 +8,7 @@ import { bureau } from './scenes/bureau.js'
 import { chambre } from './scenes/chambre.js'
 import { horloge } from './scenes/horloge.js'
 import { pylone } from './scenes/pylone.js'
-import { house } from './scenes/house.js'
+import { dreamcore } from './scenes/dreamcore.js'
 import { fin } from './scenes/fin.js'
 
 // Cinématique jouée entre deux cauchemars
@@ -28,7 +28,7 @@ const scenes = [
   dezoom,
   pylone,
   dezoom,
-  house,
+  dreamcore,
   fin,
 ]
 enchainerScenes(scenes)
@@ -42,7 +42,7 @@ ajouterMenuDebug(
     '3. Chambre': chambre,
     '4. Horloge': horloge,
     '5. Pylône': pylone,
-    '6. House': house,
+    '6. Dreamcore': dreamcore,
     Fin: fin,
   },
   scenes,
