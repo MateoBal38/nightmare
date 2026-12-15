@@ -37,7 +37,7 @@ const scenes = [
 ]
 enchainerScenes(scenes)
 
-// Menu 🐞 en bas à gauche pour sauter directement à un cauchemar (seulement en dev ou avec ?debug)
+// Menu 🐞 en bas à gauche pour sauter directement à un cauchemar (toujours visible)
 ajouterMenuDebug(
   {
     Accueil: intro,

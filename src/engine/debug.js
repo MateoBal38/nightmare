@@ -2,13 +2,10 @@ import { allerALaScene } from './scenes.js'
 import { ajouterItem, viderInventaire, ITEMS } from './inventory.js'
 
 // Menu de debug : un bouton 🐞 en bas à gauche qui ouvre la liste des cauchemars.
-// Visible avec "npm run dev", ou en ajoutant ?debug à l'adresse du site en ligne.
+// Toujours visible, en dev comme sur le site en ligne.
 //   raccourcis : { 'Nom affiché': fonctionDeLaScene }
 //   scenes     : la liste complète passée à enchainerScenes
 export function ajouterMenuDebug(raccourcis, scenes) {
-  const actif = import.meta.env.DEV || new URLSearchParams(location.search).has('debug')
-  if (!actif) return
-
   const styleBouton = 'cursor-pointer rounded px-3 py-1 text-left hover:bg-white/20'
 
   const menu = document.createElement('div')
