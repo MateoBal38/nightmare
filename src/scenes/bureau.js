@@ -56,6 +56,22 @@ const ETAPES = [
 // Numéros des écrans : 1 2 3 4 en haut, 5 6 7 8 en bas (de gauche à droite).
 const ORDRE_ALLUMAGE = [1, 2, 3, 4, 5, 6, 7, 8]
 
+// Texture de neige des écrans NO SIGNAL : 160 × 160 pixels gris au hasard, dessinés une fois
+// dans un canvas (bien plus léger à afficher qu'un filtre SVG de bruit)
+function creerBruit() {
+  const toile = document.createElement('canvas')
+  toile.width = toile.height = 160
+  const contexte = toile.getContext('2d')
+  const pixels = contexte.createImageData(160, 160)
+  for (let i = 0; i < pixels.data.length; i += 4) {
+    const gris = Math.random() * 255
+    pixels.data.set([gris, gris, gris, 255], i)
+  }
+  contexte.putImageData(pixels, 0, 0)
+  document.documentElement.style.setProperty('--bruit', `url(${toile.toDataURL()})`)
+}
+creerBruit()
+
 // ---------------------------------------------------------------------------
 // Positions mesurées sur bureaux.webp (2560 × 1440 px, donc pile en 16:9 comme la room)
 // ---------------------------------------------------------------------------
