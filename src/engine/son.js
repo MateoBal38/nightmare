@@ -19,6 +19,7 @@ export const AMBIANCES = {
   // Les vidéos de transition ont leurs propres bruitages : aucune ambiance par-dessus.
   accueil: { generale: 0.45 },
   passage: { generale: 0.3 },
+  nightmare: { monster_growl: 0.5 },
 
   metropolis: { vent: 0.45, murmures: 0.3 },
   'metropolis-libre': { vent: 0.45 }, // la créature s'est évaporée, les murmures avec elle

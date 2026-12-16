@@ -7,6 +7,7 @@ import { ajouterHud } from './engine/hud.js'
 import { surveillerMobile } from './engine/mobile.js'
 import { avertissement } from './scenes/avertissement.js'
 import { intro } from './scenes/intro.js'
+import { nightmare } from './scenes/nightmare.js'
 import { metropolis } from './scenes/metropolis.js'
 import { bureau } from './scenes/bureau.js'
 import { horloge } from './scenes/horloge.js'
@@ -27,6 +28,7 @@ const transition = (terminer) => {
 const scenes = [
   avertissement, // avertissement photosensible + préchargement de tous les fichiers
   intro,
+  nightmare,
   transition,
   metropolis,
   transition,

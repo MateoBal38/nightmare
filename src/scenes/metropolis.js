@@ -272,13 +272,11 @@ export function metropolis(terminer) {
     room.append(grosPlan)
 
     let attaque
-    let evaporation
     function choisirEtage(etage) {
       if (room.inert) return
       room.inert = true
       document.querySelector('#message')?.remove()
       if (etage === BON_ETAGE) {
-        evaporation = dissoudre(creature)
         reussir("Ce lieu obscur s'efface.", terminer)
         return
       }
@@ -316,10 +314,7 @@ export function metropolis(terminer) {
       touche.addEventListener('click', () => choisirEtage(etage))
       room.append(touche)
     }
-    return () => {
-      attaque?.kill()
-      evaporation?.cancel()
-    }
+    return () => attaque?.kill()
   }
 
   const boutons = {
