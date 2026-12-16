@@ -1,8 +1,9 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage } from '../engine/scenes.js'
+import { ajouterItem, dessinerItem, possedeItem } from '../engine/inventory.js'
 
 const ORDRE = ['bleu', 'rouge', 'jaune', 'vert']
-const TEXTE_ARRIVEE = 'Quatre ballons au-dessus de la maison… Lequel dois-je éclater en premier ?'
+const TEXTE_ARRIVEE = "C'est étrange... J'ai l'impression d'être déjà venu ici..."
 const BALLONS = [
   { nom: 'jaune', image: 'yellow', x: 39, y: 21, couleur: '#ffce32' },
   { nom: 'vert', image: 'green', x: 46.5, y: 13, couleur: '#15964b' },
@@ -65,7 +66,7 @@ export function dreamcore(terminer) {
             })
           })
         } else if (etape === ORDRE.length) {
-          gsap.delayedCall(0.7, terminer)
+          gsap.delayedCall(1.45, terminer)
         }
       }
 
@@ -80,6 +81,32 @@ export function dreamcore(terminer) {
     nom: 'Dreamcore - Dedans',
     image: 'img/dreamcore/inside.jpg',
     fleches: { gauche: () => afficherRooms([dehors]) },
+    zones: [{
+      nom: 'Couloir vers la cuisine', x: 76, y: 3, largeur: 8.5, hauteur: 50,
+      action: () => afficherRooms([cuisine]),
+    }],
+  }
+
+  const cuisine = {
+    nom: 'Dreamcore - Cuisine',
+    image: 'img/dreamcore/kitchen.png',
+    fleches: { gauche: () => afficherRooms([dedans]) },
+    preparer(room) {
+      if (possedeItem('couteau')) return
+      const bouton = document.createElement('button')
+      bouton.className = 'absolute left-[17%] top-[53%] w-[9%] cursor-pointer'
+      const couteau = dessinerItem('couteau')
+      couteau.className = 'block w-full drop-shadow-sm'
+      couteau.style.transform = 'scaleY(0.75) rotate(18deg)'
+      couteau.draggable = false
+      bouton.append(couteau)
+      bouton.addEventListener('click', () => {
+        ajouterItem('couteau')
+        bouton.remove()
+        afficherMessage('Couteau ajouté à l’inventaire.')
+      })
+      room.append(bouton)
+    },
   }
 
   afficherRooms([dehors], 0, 'Dreamcore')
@@ -97,19 +124,38 @@ function explosion(room, { x, y, couleur }) {
   const animation = gsap.timeline({ onComplete: () => centre.remove() })
   animation.to(choc, { scale: 2.3, opacity: 0, duration: 0.22 }, 0)
 
-  for (let i = 0; i < 22; i++) {
+  const couleurs = [couleur, '#ff5489', '#ffdf36', '#58ecff', '#be80ff', '#69ee85', '#ff843c', '#fff']
+  const hasard = gsap.utils.random
+  const largeur = room.clientWidth
+  const nombre = 48
+  for (let i = 0; i < nombre; i++) {
     const eclat = document.createElement('span')
-    eclat.className = 'absolute h-[0.85cqw] w-[0.4cqw] rounded-sm'
-    eclat.style.backgroundColor = i % 5 ? couleur : '#fff'
+    eclat.className = 'absolute left-0 top-0'
+    const taille = hasard(0.35, 0.65)
+    eclat.style.width = taille + 'cqw'
+    eclat.style.height = taille * [1, 1.8, 2.6][i % 3] + 'cqw'
+    eclat.style.borderRadius = i % 3 === 0 ? '50%' : '12%'
+    eclat.style.backgroundColor = i % 4 === 0 ? couleur : hasard(couleurs)
     centre.append(eclat)
-    const angle = (i + Math.random()) * 2 * Math.PI / 22
-    const distance = room.clientWidth * (0.04 + Math.random() * 0.06)
+    const angle = (i + Math.random()) * 2 * Math.PI / nombre
+    const distance = largeur * hasard(0.05, 0.15)
+    const duree = hasard(0.9, 1.4)
+    const jet = duree * 0.24
+    const dx = Math.cos(angle) * distance
+    const dy = Math.sin(angle) * distance * 0.6
     animation.to(eclat, {
-      x: Math.cos(angle) * distance, y: Math.sin(angle) * distance,
-      rotation: Math.random() * 540, duration: 0.32, ease: 'power3.out',
+      x: dx, y: dy, duration: jet, ease: 'power2.out',
     }, 0)
     animation.to(eclat, {
-      y: '+=' + room.clientWidth * 0.035, opacity: 0, scale: 0, duration: 0.28, ease: 'power2.in',
-    }, 0.32)
+      y: dy + largeur * hasard(0.09, 0.19), duration: duree - jet, ease: 'power1.in',
+    }, jet)
+    animation.to(eclat, {
+      x: dx + largeur * hasard(-0.025, 0.025), duration: (duree - jet) / 3,
+      repeat: 2, yoyo: true, ease: 'sine.inOut',
+    }, jet)
+    animation.to(eclat, {
+      rotation: hasard(-540, 540), rotationX: hasard(360, 900), duration: duree, ease: 'none',
+    }, 0)
+    animation.to(eclat, { opacity: 0, duration: 0.35 }, duree - 0.35)
   }
 }

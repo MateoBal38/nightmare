@@ -3,6 +3,7 @@ import gsap from 'gsap'
 // Liste de tous les items du jeu.
 // "icone" est un emoji. Pour utiliser une vraie image, ajouter par exemple : image: 'img/cle.png'
 export const ITEMS = {
+  couteau: { nom: 'Couteau', image: 'img/dreamcore/knife.png' },
   cle: { nom: 'Clé rouillée', icone: '🗝️' },
   montre: { nom: 'Montre à gousset', icone: '⌚', image: 'img/montre.png' },
 }
