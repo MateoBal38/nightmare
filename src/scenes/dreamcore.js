@@ -14,6 +14,7 @@ const BALLONS = [
 export function dreamcore(terminer) {
   let etape = 0
   let premiereVisite = true
+  let mannequinAuSol = false
 
   const dehors = {
     nom: 'Dreamcore - Dehors',
@@ -81,6 +82,45 @@ export function dreamcore(terminer) {
     nom: 'Dreamcore - Dedans',
     image: 'img/dreamcore/inside.jpg',
     fleches: { gauche: () => afficherRooms([dehors]) },
+    preparer(room) {
+      // Le PNG est déjà aligné sur le décor de 2560 × 1440.
+      const mannequin = document.createElement('img')
+      mannequin.src = 'img/dreamcore/pendu.png'
+      mannequin.alt = 'Mannequin en mousse'
+      mannequin.className = 'pointer-events-none absolute inset-0 h-full w-full'
+      mannequin.style.transformOrigin = '30% 77%'
+      room.append(mannequin)
+
+      const auSol = 'translateY(8%) rotate(90deg) scaleX(0.7)'
+      function poser() {
+        mannequin.style.transform = auSol
+        mannequin.style.filter = 'drop-shadow(0 0.6cqw 0.5cqw rgb(0 0 0 / 0.55))'
+      }
+      if (mannequinAuSol) {
+        poser()
+        return
+      }
+      if (!possedeItem('couteau')) return
+
+      const zone = document.createElement('button')
+      zone.className = 'absolute left-[24%] top-0 h-[78%] w-[13%] cursor-pointer'
+      zone.setAttribute('aria-label', 'Couper la corde du mannequin')
+      room.append(zone)
+      zone.addEventListener('click', () => {
+        if (!possedeItem('couteau')) return
+        mannequinAuSol = true
+        zone.remove()
+        poser()
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+        mannequin.animate([
+          { transform: 'none', easing: 'ease-in' },
+          { transform: 'translateY(8%) rotate(4deg)', offset: 0.26, easing: 'ease-in' },
+          { transform: auSol, offset: 0.82, easing: 'ease-out' },
+          { transform: 'translateY(8%) rotate(87deg) scaleX(0.7)', offset: 0.9 },
+          { transform: auSol },
+        ], 1000)
+      })
+    },
     zones: [{
       nom: 'Couloir vers la cuisine', x: 76, y: 3, largeur: 8.5, hauteur: 50,
       action: () => afficherRooms([cuisine]),
