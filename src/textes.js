@@ -57,7 +57,7 @@ export const TEXTES = typographier({
   },
 
   // Juste après la vidéo d'introduction : la porte et la main rouge (scenes/nightmare.js)
-  nightmare: "Tu cauchemardes. Pour t'en sortir, il va falloir que tu explores la source de tes peurs.",
+  nightmare: "Tu cauchemardes une nouvelle fois. Pour t'en sortir, il va falloir que tu explores la source de tes peurs.",
 
   // Ensuite, le prologue : ta chambre, l'Ombre derrière le volet,
   // et les cinq fragments qu'elle t'arrache un à un
@@ -99,11 +99,11 @@ export const TEXTES = typographier({
 
   bureau: {
     lieu: { titre: 'Le poste de surveillance', perte: "Ici, ce sont eux qui regardent. Plus toi." },
-    arrivee: 'Tout est éteint. Où est le local électrique ?',
-    oeil: 'Il me surveille… Et si je le filmais à mon tour ?',
-    boutonBloque: "Il m’empêche d’appuyer sur le bouton…",
+    arrivee: 'Tout est éteint. Trouve le local électrique.',
+    oeil: 'Il te surveille… Et si tu le filmais à ton tour ?',
+    boutonBloque: "Il t’empêche d’appuyer sur le bouton…",
     cameraApparue: "Qui a posé cette caméra là… ?",
-    camera: 'Une caméra. Il me faut un point de vue en hauteur.',
+    camera: 'Une caméra. Il te faut un point de vue en hauteur.',
     installation: 'La caméra filme le local électrique. L’œil a disparu.',
     courant: 'Les écrans du poste de surveillance viennent de se rallumer.',
     codeTrouve: 'Sur le mur de gauche, quelque chose clignote.',
@@ -135,7 +135,7 @@ export const TEXTES = typographier({
   },
 
   pylone: {
-    lieu: { titre: 'Le désert des pylônes', perte: "Ici, ta lumière s'est éteinte." },
+    lieu: { titre: 'Le désert des lampadaires', perte: "Ici, ta lumière s'est éteinte." },
     arrivee: "Tout est si vide... Pourtant, quelque chose t'observe.",
     // À chaque ouverture du boîtier
     boitier: 'Ce lampadaire clignotait étrangement... Suis sa séquence, à partir de la lumière rouge.',
