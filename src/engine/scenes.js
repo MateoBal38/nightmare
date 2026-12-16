@@ -1,5 +1,4 @@
 import gsap from 'gsap'
-import brume from './brume.svg?url'
 import { url } from './prechargement.js'
 import { ajouterItem, dessinerItem, possedeItem, viderInventaire, ITEMS } from './inventory.js'
 
@@ -53,21 +52,61 @@ export function allerALaScene(depart) {
   suivante(false)
 }
 
-// Le masque passe de sa partie opaque à sa partie transparente en remontant.
+// Une seule texture réutilisée à toutes les sorties. Le navigateur agrandit
+// la brume basse résolution sans appliquer de filtre au décor.
+function creerBrume() {
+  const voile = document.createElement('canvas')
+  voile.width = 384
+  voile.height = 216
+  voile.className = 'pointer-events-none absolute inset-0 z-50 h-full w-full'
+  const contexte = voile.getContext('2d')
+  if (!contexte) return voile
+
+  // Bord irrégulier, avec un léger reflet bleuté avant le noir opaque.
+  for (let x = 0; x < voile.width; x++) {
+    const vague = 16 * Math.sin(x / 39) + 10 * Math.sin(x / 16) + 4 * Math.sin(x / 5)
+    const haut = 34 + vague
+    const degrade = contexte.createLinearGradient(0, haut, 0, haut + 106)
+    degrade.addColorStop(0, 'transparent')
+    degrade.addColorStop(0.25, 'rgba(144, 164, 182, 0.13)')
+    degrade.addColorStop(0.56, 'rgba(22, 30, 42, 0.65)')
+    degrade.addColorStop(1, 'black')
+    contexte.fillStyle = degrade
+    contexte.fillRect(x, 0, 1, voile.height)
+  }
+  return voile
+}
+
+let brume
 function evaporer(room, suite) {
   document.querySelector('#inventory').hidden = true
-  const sortie = gsap.timeline({ onComplete: suite })
-  sortie.set(room, {
-    maskImage: `url("${brume}")`, maskSize: '100% 300%', maskPosition: '50% 0%',
-    filter: 'blur(0px) saturate(1) brightness(1)',
-  })
-  sortie.to(room, {
-    duration: 1.65, maskPosition: '50% 100%', yPercent: -6, scale: 1.07,
-    filter: 'blur(10px) saturate(0.25) brightness(1.45)', ease: 'sine.inOut',
-  }, 0)
-  sortie.to(room, { opacity: 0, duration: 0.85 }, 0.8)
-  // Le menu debug peut interrompre la sortie avant la vidéo.
-  nettoyer = () => sortie.kill()
+  room.querySelectorAll('video').forEach(video => video.pause())
+  brume ??= creerBrume()
+  jeu.append(brume)
+
+  // Seules la transformation et l'opacité changent pendant l'animation.
+  const duree = 1650
+  const sortie = room.animate([
+    { transform: 'none', opacity: 1 },
+    { transform: 'translateY(-2%) scale(1.03)', opacity: 0.9, offset: 0.42 },
+    { transform: 'translateY(-6%) scale(1.07)', opacity: 0 },
+  ], { duration: duree, easing: 'ease-in-out', fill: 'forwards' })
+  const montee = brume.animate([
+    { transform: 'translateY(100%)' },
+    { transform: 'translateY(-30%)' },
+  ], { duration: duree, easing: 'ease-in-out', fill: 'forwards' })
+
+  function arreter() {
+    sortie.onfinish = null
+    sortie.cancel()
+    montee.cancel()
+    brume.remove()
+  }
+  sortie.onfinish = () => {
+    arreter()
+    suite()
+  }
+  nettoyer = arreter
 }
 
 export function cacherScene(suite, room = null) {
