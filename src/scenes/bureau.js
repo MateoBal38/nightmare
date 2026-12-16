@@ -157,9 +157,49 @@ export function bureau(terminer) {
   let voyant = null // voyant rouge du boîtier, éteint tant que mdp.txt n'a pas été lu
   let codeLu = false // devient vrai à la première lecture de mdp.txt (et le reste)
 
+  const retourPoste = () => afficherRooms([poste])
+  const vueFenetre = {
+    nom: 'Bureau - Fenêtre',
+    image: 'img/bureau/window.png',
+    fleches: { gauche: retourPoste },
+  }
+  const escalier = {
+    nom: 'Bureau - Escalier',
+    image: 'img/bureau/staircase.png',
+    fleches: { gauche: () => afficherRooms([localElectrique]), droite: retourPoste },
+  }
+  const localElectrique = {
+    nom: 'Bureau - Local électrique',
+    image: 'img/bureau/electric_room_eye.png',
+    fleches: { droite: () => afficherRooms([escalier]) },
+    preparer(room) {
+      // Coordonnées de l’iris sur le décor 16:9 réduit à 800 × 450.
+      const oeil = { x: 591, y: 133, diametre: 64, course: 35 }
+      const pupille = document.createElement('div')
+      pupille.className = 'pointer-events-none absolute aspect-square rounded-full bg-black'
+      pupille.style.left = (oeil.x - oeil.diametre / 2) / 800 * 100 + '%'
+      pupille.style.top = (oeil.y - oeil.diametre / 2) / 450 * 100 + '%'
+      pupille.style.width = oeil.diametre / 800 * 100 + '%'
+      room.append(pupille)
+
+      function suivre(event) {
+        const cadre = room.getBoundingClientRect()
+        const dx = (event.clientX - cadre.left) * 800 / cadre.width - oeil.x
+        const dy = (event.clientY - cadre.top) * 450 / cadre.height - oeil.y
+        // Déplacement progressif à proximité, limité au bord de l’iris.
+        const facteur = 100 * oeil.course / (oeil.diametre * Math.hypot(dx, dy, 90))
+        pupille.style.transform = `translate(${dx * facteur}%, ${dy * facteur}%)`
+      }
+
+      window.addEventListener('pointermove', suivre)
+      return () => window.removeEventListener('pointermove', suivre)
+    },
+  }
+
   const poste = {
     nom: 'Bureau - Poste de surveillance',
     image: 'img/bureaux.webp',
+    fleches: { gauche: () => afficherRooms([escalier]), droite: () => afficherRooms([vueFenetre]) },
     zones: [
       { nom: 'Terminal', ...TERMINAL, action: ouvrirTerminal },
       { nom: 'Boîtier', ...BOITIER, action: ouvrirClavier },
@@ -177,13 +217,23 @@ export function bureau(terminer) {
       })
       redimensionner.observe(room)
       ecrans = ECRANS.map((coins) => creerEcran(calque, coins))
+      // Restaurer le mur sans rejouer les flashs et les sons à chaque retour.
+      for (const numero of ORDRE_ALLUMAGE.slice(0, avancement)) {
+        const ecran = ecrans[numero - 1]
+        ecran.allume = true
+        ecran.brouillage.style.opacity = '0'
+      }
       creerMiniTerminal(room)
       creerFenetreTerminal(room)
       creerClavier(room)
       creerVoyant(room)
 
-      afficher(...TEXTES_TERMINAL.bienvenue)
-      afficherMessage(T.arrivee)
+      if (lignes.length === 0) {
+        afficher(...TEXTES_TERMINAL.bienvenue)
+        afficherMessage(T.arrivee)
+      } else {
+        afficher()
+      }
       document.addEventListener('keydown', echap)
       document.addEventListener('pointerdown', clicAcote)
       return () => {
