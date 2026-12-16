@@ -138,7 +138,7 @@ export function fin() {
   ecranFin.innerHTML = `
     <h1 data-titre class="font-serif text-[clamp(2.5rem,8vw,9rem)] leading-none tracking-[0.12em]">RÉVEIL</h1>
     <p class="max-w-[34ch] text-[clamp(1rem,1.6vw,1.75rem)] leading-relaxed">
-      Les six portes sont refermées. Dehors, il fait jour. Tu peux ouvrir les yeux.
+      Les cinq portes sont refermées. Dehors, il fait jour. Tu peux ouvrir les yeux.
     </p>
     <button data-rejouer class="mt-[2vh] cursor-pointer border border-current px-8 py-3 text-[clamp(1rem,1.4vw,1.5rem)] tracking-widest transition-[letter-spacing] duration-500 hover:tracking-[0.25em]">
       Se rendormir

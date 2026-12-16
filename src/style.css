@@ -175,6 +175,12 @@ body,
   width: 0.45cqw;
   height: 0.45cqw;
   border-radius: 50%;
+  /* éteint : un rouge sombre, sans halo */
+  background: #3a1210;
+}
+
+/* allumé (mdp.txt lu) : rouge vif qui clignote */
+.voyant-allume {
   background: #ff3b30;
   box-shadow: 0 0 0.6cqw 0.2cqw rgb(255 59 48 / 0.8);
   animation: clignote 1s steps(1) infinite;

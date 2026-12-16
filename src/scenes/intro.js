@@ -18,7 +18,7 @@ export function intro(terminer) {
     couleur: '#dbeafe',
     voile: 'linear-gradient(to right, rgb(2 6 23 / 0.95), rgb(2 6 23 / 0.2) 70%)',
     titre: 'NIGHTMARE',
-    texte: 'Six cauchemars te séparent du réveil. Trouve comment sortir de chacun.',
+    texte: 'Cinq cauchemars te séparent du réveil. Trouve comment sortir de chacun.',
     bouton: "S'endormir",
     note: 'Le jeu passe en plein écran. Échap pour en sortir.',
     action: commencer,

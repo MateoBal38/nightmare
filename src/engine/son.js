@@ -15,14 +15,14 @@
 // ---------------------------------------------------------------------------
 
 export const AMBIANCES = {
-  // Écran titre, puis pendant les vidéos d'intro et de transition (qui n'ont pas de son)
+  // Écran titre, puis pendant la vidéo d'intro (qui n'a pas de son).
+  // Les vidéos de transition ont leurs propres bruitages : aucune ambiance par-dessus.
   accueil: { generale: 0.45 },
   passage: { generale: 0.3 },
 
   metropolis: { vent: 0.45, murmures: 0.3 },
   'metropolis-libre': { vent: 0.45 }, // la créature s'est évaporée, les murmures avec elle
   bureau: { bourdonnement: 0.3, nuit: 0.12 },
-  chambre: { nuit: 0.5, murmures: 0.12 }, // paralysie du sommeil : des voix tout bas
   horloge: { tictac: 0.55 },
   pylone: { foret: 0.45, bourdonnement: 0.12, neon: 0.2 },
   dreamcore: { neige: 0.4 },
@@ -31,13 +31,16 @@ export const AMBIANCES = {
   fin: { nuit: 0.5, generale: 0 },
 }
 
+// duree  : coupe le son (en fondu) après ce nombre de secondes
+// unique : une nouvelle lecture coupe la précédente au lieu de s'y superposer
 export const BRUITAGES = {
   clic: { son: 'bouton-court', volume: 0.6 },
   'clic-long': { son: 'bouton-long', volume: 0.6 },
   'ecran-allume': { son: 'bouton-court', volume: 0.35 },
-  erreur: { son: 'gresillement', volume: 0.55 },
-  jumpscare: { son: 'gresillement', volume: 1 },
-  victoire: { son: 'yay', volume: 0.7 },
+  erreur: { son: 'gresillement', volume: 0.35, duree: 0.8, unique: true },
+  // Le grésillement dure 8 s : on ne garde que le temps du visage à l'écran
+  jumpscare: { son: 'gresillement', volume: 0.5, duree: 1.2, unique: true },
+  victoire: { son: 'yay', volume: 0.7, unique: true },
 }
 
 // Fichiers longs : lus en continu (streaming) au lieu d'être décodés d'un coup en mémoire
@@ -166,7 +169,8 @@ export function volumeAmbiance(nom, cible, duree = 0.3) {
 
 // --- Bruitages ----------------------------------------------------------------
 
-export async function jouerSon(nom, volume = 1) {
+// Joue un son une fois. Renvoie une fonction qui l'arrête en fondu.
+export async function jouerSon(nom, volume = 1, duree = null) {
   const tampon = await charger(nom)
   const gain = contexte.createGain()
   gain.gain.value = volume
@@ -175,11 +179,35 @@ export async function jouerSon(nom, volume = 1) {
   source.buffer = tampon
   source.connect(gain)
   source.start()
+
+  function arreter(fondu = 0.15) {
+    const maintenant = contexte.currentTime
+    gain.gain.cancelScheduledValues(maintenant)
+    gain.gain.setValueAtTime(gain.gain.value, maintenant)
+    gain.gain.linearRampToValueAtTime(0, maintenant + fondu)
+    try {
+      source.stop(maintenant + fondu)
+    } catch {
+      // déjà arrêté
+    }
+  }
+  if (duree) {
+    // Fondu de sortie sur les 0,25 dernières secondes
+    gain.gain.setValueAtTime(volume, contexte.currentTime + Math.max(0, duree - 0.25))
+    gain.gain.linearRampToValueAtTime(0, contexte.currentTime + duree)
+    source.stop(contexte.currentTime + duree + 0.05)
+  }
+  return arreter
 }
 
-export function bruitage(evenement) {
-  const { son, volume } = BRUITAGES[evenement]
-  return jouerSon(son, volume)
+// Bruitages "unique" en cours : événement -> fonction pour l'arrêter
+const enCours = {}
+
+export async function bruitage(evenement) {
+  const { son, volume, duree, unique } = BRUITAGES[evenement]
+  if (unique) enCours[evenement]?.()
+  const arreter = await jouerSon(son, volume, duree)
+  if (unique) enCours[evenement] = arreter
 }
 
 // Décode tous les bruitages à l'avance

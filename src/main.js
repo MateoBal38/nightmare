@@ -9,17 +9,17 @@ import { avertissement } from './scenes/avertissement.js'
 import { intro } from './scenes/intro.js'
 import { metropolis } from './scenes/metropolis.js'
 import { bureau } from './scenes/bureau.js'
-import { chambre } from './scenes/chambre.js'
 import { horloge } from './scenes/horloge.js'
 import { pylone } from './scenes/pylone.js'
 import { dreamcore } from './scenes/dreamcore.js'
 import { fin } from './scenes/fin.js'
 
-// Vidéo jouée juste avant d'arriver dans chaque cauchemar
-// (la vidéo n'a pas de son : l'ambiance "passage" prend le relais)
+// Vidéo jouée juste avant d'arriver dans chaque cauchemar. Elle a ses propres bruitages :
+// l'ambiance du cauchemar précédent s'éteint. La vidéo "se termine" à 6 s ; ses dernières
+// secondes servent au fondu enchaîné vers le cauchemar suivant.
 const transition = (terminer) => {
-  ambiance('passage')
-  jouerVideo({ src: 'video/transition.mp4', texte: 'Transition', couleur: '#000' }, terminer)
+  ambiance({})
+  jouerVideo({ src: 'video/transition.mp4', fondu: 6, texte: 'Transition', couleur: '#000' }, terminer)
 }
 
 // Déroulé complet du jeu, dans l'ordre.
@@ -31,8 +31,6 @@ const scenes = [
   metropolis,
   transition,
   bureau,
-  transition,
-  chambre,
   transition,
   horloge,
   transition,
@@ -51,10 +49,9 @@ ajouterMenuDebug(
     Accueil: intro,
     '1. Metropolis': metropolis,
     '2. Bureau': bureau,
-    '3. Chambre': chambre,
-    '4. Horloge': horloge,
-    '5. Pylône': pylone,
-    '6. Dreamcore': dreamcore,
+    '3. Horloge': horloge,
+    '4. Pylône': pylone,
+    '5. Dreamcore': dreamcore,
     Fin: fin,
   },
   scenes,

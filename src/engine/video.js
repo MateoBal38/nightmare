@@ -28,15 +28,19 @@ function creerEcran(suite) {
   passer.addEventListener('click', terminer)
   ecran.append(passer)
   document.body.append(ecran)
-  return { ecran, terminer }
+  return { ecran, terminer, passer }
 }
 
 // Joue une vidéo plein écran, puis appelle "suite".
-//   src     : chemin de la vidéo, par exemple 'video/intro.mp4' (sans / au début)
-//   debut, fin : partie à jouer, de 0 à 1 (debut: 0.5 = commence à la moitié)
+//   src    : chemin de la vidéo, par exemple 'video/intro.mp4' (sans / au début)
+//   fondu  : seconde à laquelle la scène suivante commence derrière la vidéo, pendant que
+//            la vidéo (image et son) s'efface. Sans fondu, la suite arrive à la fin de la vidéo.
+//            Si la vidéo est plus courte, le fondu commence juste avant sa fin.
 //   texte, couleur : placeholder affiché tant que la vidéo n'existe pas
-export function jouerVideo({ src, debut = 0, fin = 1, texte, couleur }, suite) {
-  const { ecran, terminer } = creerEcran(suite)
+const DUREE_FONDU = 1.5
+
+export function jouerVideo({ src, fondu = null, texte, couleur }, suite) {
+  const { ecran, terminer, passer } = creerEcran(suite)
 
   const video = document.createElement('video')
   video.className = 'h-full w-full object-contain'
@@ -44,13 +48,24 @@ export function jouerVideo({ src, debut = 0, fin = 1, texte, couleur }, suite) {
   video.autoplay = true
   video.playsInline = true
 
-  video.addEventListener('loadedmetadata', () => {
-    if (debut > 0) video.currentTime = debut * video.duration
-  })
+  let enFondu = false
+  function fondreVersLaSuite() {
+    if (enFondu || !ecran.isConnected) return
+    enFondu = true
+    passer.remove()
+    ecran.inert = true // les clics passent déjà à la scène suivante
+    ecran.style.pointerEvents = 'none'
+    suite() // la scène suivante s'installe derrière la vidéo
+    gsap.to(ecran, { opacity: 0, duration: DUREE_FONDU, ease: 'power1.inOut', onComplete: () => ecran.remove() })
+    gsap.to(video, { volume: 0, duration: DUREE_FONDU })
+  }
+
   video.addEventListener('timeupdate', () => {
-    if (fin < 1 && video.currentTime >= fin * video.duration) terminer()
+    if (fondu === null || !video.duration) return
+    const depart = Math.min(fondu, video.duration - DUREE_FONDU / 2)
+    if (video.currentTime >= depart) fondreVersLaSuite()
   })
-  video.addEventListener('ended', terminer)
+  video.addEventListener('ended', () => (enFondu ? ecran.remove() : terminer()))
 
   // Vidéo absente ou illisible : on affiche un texte animé à la place
   video.addEventListener('error', () => {

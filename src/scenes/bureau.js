@@ -135,6 +135,8 @@ export function bureau(terminer) {
   let saisie = null // champ de commande de la modale
   let invite = null // "gardien@poste:~$" devant le champ
   let clavier = null // modale de saisie du code du boîtier
+  let voyant = null // voyant rouge du boîtier, éteint tant que mdp.txt n'a pas été lu
+  let codeLu = false // devient vrai à la première lecture de mdp.txt (et le reste)
 
   const poste = {
     nom: 'Bureau - Poste de surveillance',
@@ -316,7 +318,10 @@ export function bureau(terminer) {
     }
 
     majEcrans()
-    if (avancement === ETAPES.length && nom === 'cat') {
+    // mdp.txt lu : le boîtier s'allume et devient utilisable
+    if (nom === 'cat' && chemin === ETAPES.at(-1).chemin && !codeLu) {
+      codeLu = true
+      voyant?.classList.add('voyant-allume')
       afficherMessage('Un boîtier à code clignote sur le mur, à gauche.')
     }
   }
@@ -384,15 +389,15 @@ export function bureau(terminer) {
   function creerFenetreTerminal(room) {
     fenetre = document.createElement('div')
     fenetre.className =
-      'terminal absolute top-[48%] left-1/2 z-20 hidden h-[25cqw] w-[44cqw] -translate-x-1/2 flex-col rounded-[0.5cqw] text-[0.95cqw] shadow-[0_1cqw_3cqw_rgb(0_0_0/0.8)]'
+      'terminal absolute top-[48%] left-1/2 z-20 hidden h-[25cqw] w-[44cqw] -translate-x-1/2 flex-col overflow-hidden rounded-[0.5cqw] text-[0.95cqw] shadow-[0_1cqw_3cqw_rgb(0_0_0/0.8)]'
 
     fenetre.innerHTML = `
-      <div class="relative flex items-center justify-center rounded-t-[0.5cqw] bg-[#2b2b2b] py-[0.4cqw] text-[0.85cqw] font-bold text-white/80">
+      <div class="relative flex shrink-0 items-center justify-center rounded-t-[0.5cqw] bg-[#2b2b2b] py-[0.4cqw] text-[0.85cqw] font-bold text-white/80">
         <span>gardien@poste:~</span>
         <button data-fermer class="absolute right-[0.6cqw] grid size-[1.3cqw] cursor-pointer place-items-center rounded-full bg-white/10 text-[0.7cqw] hover:bg-white/25" title="Fermer (Échap)">✕</button>
       </div>
-      <div data-sortie class="flex-1 overflow-y-auto px-[0.8cqw] pt-[0.6cqw] leading-snug whitespace-pre-wrap"></div>
-      <label class="flex gap-[0.5cqw] px-[0.8cqw] pb-[0.6cqw]">
+      <div data-sortie class="min-h-0 flex-1 overflow-y-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden px-[0.8cqw] pt-[0.6cqw] leading-snug whitespace-pre-wrap"></div>
+      <label class="flex shrink-0 gap-[0.5cqw] px-[0.8cqw] pb-[0.6cqw]">
         <span data-invite class="invite whitespace-nowrap"></span>
         <input data-saisie class="min-w-0 flex-1 bg-transparent text-white caret-white outline-none"
           autocomplete="off" autocapitalize="off" spellcheck="false" />
@@ -434,10 +439,10 @@ export function bureau(terminer) {
 
   // --- Boîtier à code ------------------------------------------------------
 
-  // Petit voyant rouge qui clignote sur le boîtier, pour attirer l'œil
+  // Petit voyant rouge sur le boîtier : éteint au début, il clignote une fois mdp.txt lu
   function creerVoyant(room) {
-    const voyant = document.createElement('div')
-    voyant.className = 'voyant pointer-events-none absolute'
+    voyant = document.createElement('div')
+    voyant.className = `voyant pointer-events-none absolute${codeLu ? ' voyant-allume' : ''}`
     voyant.style.left = `${BOITIER.x + BOITIER.largeur * 0.7}%`
     voyant.style.top = `${BOITIER.y + BOITIER.hauteur * 0.2}%`
     room.append(voyant)
@@ -475,6 +480,10 @@ export function bureau(terminer) {
   }
 
   function ouvrirClavier() {
+    if (!codeLu) {
+      afficherMessage('Un boîtier électrique, éteint. Il attend un code que tu ne connais pas encore.')
+      return
+    }
     fermer(fenetre)
     ouvrir(clavier)
     clavier.querySelector('[data-code]').focus()
