@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { url } from './prechargement.js'
+import { lecteurVideo } from './prechargement.js'
 import { TEXTES } from '../textes.js'
 
 // Filtre bleu froid appliqué à la photo du dormeur
@@ -43,11 +43,23 @@ const DUREE_FONDU = 1.5
 export function jouerVideo({ src, fondu = null, texte, couleur }, suite) {
   const { ecran, terminer, passer } = creerEcran(suite)
 
-  const video = document.createElement('video')
-  video.className = 'h-full w-full object-contain'
-  video.src = url(src) // copie en mémoire si la vidéo a été préchargée
-  video.autoplay = true
-  video.playsInline = true
+  // Lecteur préparé pendant le chargement : la vidéo est déjà en mémoire et sa première
+  // image décodée, elle démarre sans temps mort. On le remet à zéro (il a pu déjà servir).
+  const video = lecteurVideo(src)
+  gsap.killTweensOf(video)
+  video.className = 'h-full w-full object-contain opacity-0'
+  Object.assign(video, { playsInline: true, loop: false, muted: false, volume: 1 })
+  video.currentTime = 0
+
+  // Les écouteurs de cette lecture : tous retirés d'un coup quand l'écran disparaît
+  const lecture = new AbortController()
+  const ecouter = (evenement, action) => video.addEventListener(evenement, action, { signal: lecture.signal })
+  new MutationObserver((_, observateur) => {
+    if (ecran.isConnected) return
+    observateur.disconnect()
+    lecture.abort()
+    video.pause()
+  }).observe(document.body, { childList: true })
 
   let enFondu = false
   function fondreVersLaSuite() {
@@ -61,15 +73,15 @@ export function jouerVideo({ src, fondu = null, texte, couleur }, suite) {
     gsap.to(video, { volume: 0, duration: DUREE_FONDU })
   }
 
-  video.addEventListener('timeupdate', () => {
+  ecouter('timeupdate', () => {
     if (fondu === null || !video.duration) return
     const depart = Math.min(fondu, video.duration - DUREE_FONDU / 2)
     if (video.currentTime >= depart) fondreVersLaSuite()
   })
-  video.addEventListener('ended', () => (enFondu ? ecran.remove() : terminer()))
+  ecouter('ended', () => (enFondu ? ecran.remove() : terminer()))
 
   // Vidéo absente ou illisible : on affiche un texte animé à la place
-  video.addEventListener('error', () => {
+  function remplacerParTexte() {
     if (!ecran.isConnected) return // cinématique déjà passée
     const titre = document.createElement('p')
     titre.className = 'px-8 text-center text-3xl'
@@ -77,7 +89,24 @@ export function jouerVideo({ src, fondu = null, texte, couleur }, suite) {
     video.replaceWith(titre)
     ecran.style.backgroundColor = couleur
     gsap.fromTo(titre, { scale: 1 }, { scale: 1.3, duration: 3, onComplete: terminer })
-  })
+  }
+  ecouter('error', remplacerParTexte)
 
   ecran.prepend(video)
+  if (video.error) return remplacerParTexte() // déjà en erreur pendant le préchargement
+
+  // La vidéo n'apparaît qu'à sa première image réellement jouée : jamais d'image figée
+  // (lecture lancée, puis première image affichée après ce lancement)
+  const montrer = () => gsap.to(video, { opacity: 1, duration: 0.15, overwrite: true })
+  ecouter('playing', () => {
+    if (video.requestVideoFrameCallback) video.requestVideoFrameCallback(montrer)
+    else montrer()
+  })
+
+  video.play().catch((erreur) => {
+    if (erreur.name !== 'NotAllowedError') return
+    // Son refusé par le navigateur (pas encore de clic) : on joue quand même, sans le son
+    video.muted = true
+    video.play().catch(() => {})
+  })
 }

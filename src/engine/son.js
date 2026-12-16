@@ -9,6 +9,8 @@
 //   volumeAmbiance('neige', 0.4)  change le volume d'une boucle déjà lancée
 //   basculerSon()                 coupe ou remet le son (bouton 🔊), mémorisé entre deux parties
 
+import { donneesSon, url } from './prechargement.js'
+
 // ---------------------------------------------------------------------------
 // Réglages : quel son pour quel moment. Pour rééquilibrer, il suffit de modifier ces tables.
 // Volumes de 0 à 1. Les fichiers ont tous été mis au même niveau sonore à la conversion.
@@ -85,11 +87,13 @@ export function basculerSon() {
 
 // --- Chargement ---------------------------------------------------------------
 
-// Fichiers déjà décodés, pour ne les charger qu'une fois
+// Fichiers déjà décodés, pour ne les charger qu'une fois.
+// S'ils ont été préchargés (écran d'avertissement), on reprend leur contenu sans rien retélécharger.
 const tampons = {}
 function charger(nom) {
-  tampons[nom] ??= fetch(`son/${nom}.mp3`)
-    .then((reponse) => reponse.arrayBuffer())
+  const chemin = `son/${nom}.mp3`
+  const precharge = donneesSon(chemin)
+  tampons[nom] ??= (precharge ? Promise.resolve(precharge) : fetch(chemin).then((reponse) => reponse.arrayBuffer()))
     .then((donnees) => contexte.decodeAudioData(donnees))
   return tampons[nom]
 }
@@ -97,6 +101,15 @@ function charger(nom) {
 // Décode à l'avance des sons courts, pour qu'ils partent sans délai
 export function prechargerSons(...noms) {
   noms.forEach(charger)
+}
+
+// Décode à l'avance tous les bruitages et toutes les boucles d'ambiance, une fois le
+// préchargement fini : à l'arrivée dans un cauchemar, son ambiance démarre aussitôt,
+// sans décodage au milieu de la transition
+export function decoderSons() {
+  const ambiances = Object.values(AMBIANCES).flatMap(Object.keys)
+  const bruitages = Object.values(BRUITAGES).map(({ son }) => son)
+  prechargerSons(...new Set([...ambiances, ...bruitages].filter((nom) => !LONGS.includes(nom))))
 }
 
 // --- Ambiances ----------------------------------------------------------------
@@ -118,7 +131,7 @@ function lancerBoucle(nom) {
   const boucle = { volume, arreter: () => {} }
 
   if (LONGS.includes(nom)) {
-    const lecteur = new Audio(`son/${nom}.mp3`)
+    const lecteur = new Audio(url(`son/${nom}.mp3`))
     lecteur.loop = true
     contexte.createMediaElementSource(lecteur).connect(volume)
     lecteur.play().catch(() => {
@@ -213,5 +226,3 @@ export async function bruitage(evenement) {
   if (unique) enCours[evenement] = arreter
 }
 
-// Décode tous les bruitages à l'avance
-prechargerSons(...new Set(Object.values(BRUITAGES).map(({ son }) => son)))

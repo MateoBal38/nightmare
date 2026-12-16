@@ -1,5 +1,5 @@
 import gsap from 'gsap'
-import { url } from './prechargement.js'
+import { lecteurVideo } from './prechargement.js'
 import { ajouterItem, dessinerItem, possedeItem, viderInventaire, ITEMS } from './inventory.js'
 import { retrouverFragment } from './sauvegarde.js'
 import { TEXTES } from '../textes.js'
@@ -78,6 +78,8 @@ export function cacherScene(suite) {
     opacity: 0,
     duration: jeu.children.length > 0 ? 0.4 : 0,
     onComplete: () => {
+      // Les lecteurs vidéo préparés sont réutilisés : on les arrête avant de les retirer
+      jeu.querySelectorAll('video').forEach((video) => video.pause())
       jeu.replaceChildren()
       suite()
     },
@@ -153,14 +155,16 @@ async function afficherRoom(
   // On ne montre pas les items déjà ramassés
   const boutonsItems = items.filter((item) => !possedeItem(item.id)).map(creerItem)
 
-  const fond = document.createElement(video ? 'video' : 'img')
+  // Vidéo de fond : le lecteur préparé pendant le chargement (déjà décodé, démarre aussitôt)
+  const fond = video ? lecteurVideo(video) : document.createElement('img')
   fond.className = 'absolute inset-0 h-full w-full object-cover'
   if (video) {
     Object.assign(fond, { muted: true, loop: true, autoplay: true, playsInline: true })
+    fond.play().catch(() => {})
   } else {
     fond.alt = ''
+    fond.src = image
   }
-  fond.src = video ? url(video) : image
   fond.style.objectPosition = cadrage
   fond.style.filter = filtre
 
@@ -199,6 +203,8 @@ async function afficherRoom(
 // Promesse résolue quand la vidéo peut s'afficher, rejetée si elle est absente
 function attendreVideo(video) {
   return new Promise((resolve, reject) => {
+    if (video.error) return reject(video.error)
+    if (video.readyState >= 2) return resolve() // déjà prête (préchargée)
     video.addEventListener('loadeddata', resolve, { once: true })
     video.addEventListener('error', reject, { once: true })
   })

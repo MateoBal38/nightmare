@@ -1,6 +1,7 @@
 import gsap from 'gsap'
 import { afficherPlein } from '../engine/scenes.js'
 import { precharger } from '../engine/prechargement.js'
+import { decoderSons } from '../engine/son.js'
 import { TEXTES } from '../textes.js'
 
 const T = TEXTES.avertissement
@@ -53,6 +54,7 @@ export function avertissement(terminer) {
       barre.style.width = `${progres * 100}%`
       pourcent.textContent = `${Math.round(progres * 100)} %`
     }).then(() => {
+      decoderSons()
       // Chargement fini : la barre laisse sa place au bouton
       gsap.to(chargement, {
         opacity: 0,
