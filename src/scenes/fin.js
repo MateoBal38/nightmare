@@ -133,18 +133,20 @@ export function fin() {
   // Écran de fin, par-dessus la chambre au matin
   const ecranFin = document.createElement('div')
   ecranFin.className =
-    'pointer-events-none absolute inset-0 flex flex-col items-start justify-center gap-[3vh] pl-[7vw] text-[#3b1d33] opacity-0'
-  ecranFin.style.background = 'linear-gradient(to right, rgb(255 237 213 / 0.9), transparent 65%)'
+    'pointer-events-none absolute inset-0 flex flex-col items-start justify-center gap-[3vh] pl-[11vw] opacity-0'
+  // Même DA que l'écran d'accueil : nuit bleue à gauche, titre cyan, bouton à filet
+  ecranFin.style.background =
+    'linear-gradient(to right, rgb(2 26 43 / 0.92), rgb(4 44 69 / 0.6) 38%, transparent 68%)'
   ecranFin.innerHTML = `
-    <h1 data-titre class="font-serif text-[clamp(2.5rem,8vw,9rem)] leading-none tracking-[0.12em]">RÉVEIL</h1>
-    <p class="max-w-[34ch] text-[clamp(1rem,1.6vw,1.75rem)] leading-relaxed">
+    <h1 data-titre class="titre-nightmare text-[clamp(2.5rem,7.5vw,8.5rem)] leading-none">RÉVEIL</h1>
+    <p class="texte-nightmare max-w-[30ch] text-[clamp(1rem,1.5vw,1.6rem)] leading-relaxed">
       Les cinq portes sont refermées. Dehors, il fait jour. Tu peux ouvrir les yeux.
     </p>
-    <button data-rejouer class="mt-[2vh] cursor-pointer border border-current px-8 py-3 text-[clamp(1rem,1.4vw,1.5rem)] tracking-widest transition-[letter-spacing] duration-500 hover:tracking-[0.25em]">
+    <button data-rejouer class="bouton-nightmare mt-[1vh] px-[2.4vw] py-[0.95vw] text-[clamp(0.85rem,1.05vw,1.2rem)]">
       Se rendormir
     </button>
-    <p data-duree class="font-mono text-sm tracking-wider opacity-80"></p>
-    <p class="text-sm opacity-70">Merci d'avoir joué à Nightmare.</p>`
+    <p data-duree class="texte-nightmare font-mono text-sm tracking-[0.2em] opacity-80"></p>
+    <p class="texte-nightmare text-sm tracking-wide opacity-60">Merci d'avoir joué à Nightmare.</p>`
   const temps = ecranFin.querySelector('[data-duree]')
   if (duree > 0) temps.textContent = `Réveillé en ${formaterTempsLong(duree)}`
   else temps.remove()
@@ -252,8 +254,9 @@ export function fin() {
     tl.fromTo(ecranFin, { opacity: 0 }, { opacity: 1, duration: 0.6 }, 9)
     tl.fromTo(
       ecranFin.querySelector('[data-titre]'),
-      { filter: 'blur(20px)', letterSpacing: '0.4em' },
-      { filter: 'blur(0px)', letterSpacing: '0.12em', duration: 0.9 },
+      // Le halo cyan de .titre-nightmare est gardé pendant que le flou disparaît
+      { filter: 'blur(20px) drop-shadow(0 0 0.3em rgb(117 232 242 / 0.45))', letterSpacing: '0.4em' },
+      { filter: 'blur(0px) drop-shadow(0 0 0.3em rgb(117 232 242 / 0.45))', letterSpacing: '0.14em', duration: 0.9 },
       9,
     )
     tl.set({}, {}, 10) // garde un petit temps d'arrêt sur l'écran de fin

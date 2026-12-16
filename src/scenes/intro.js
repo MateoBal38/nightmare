@@ -1,30 +1,92 @@
-import { afficherEcran, cacherScene } from '../engine/scenes.js'
-import { FILTRE_BLEU, jouerVideo } from '../engine/video.js'
+import gsap from 'gsap'
+import { afficherPlein, cacherScene, placer } from '../engine/scenes.js'
+import { jouerVideo } from '../engine/video.js'
 import { ambiance } from '../engine/son.js'
 import { demarrerChrono } from '../engine/chrono.js'
+
+// Écran d'accueil : l'image interface.webp (le titre NIGHTMARE est dessiné dedans),
+// avec le texte et le bouton placés sous le titre. La porte lumineuse à droite
+// est cliquable aussi : on entre dans le rêve par elle.
+//
+// Positions en % de l'image (3840 × 2160), qui couvre l'écran en gardant le 16:9
+const TEXTE = { x: 11.8, y: 40 }
+const PORTE = { x: 73, y: 9, largeur: 19.5, hauteur: 72 }
 
 export function intro(terminer) {
   // Ambiance rêveuse et un peu étrange (elle démarre au premier clic du joueur)
   ambiance('accueil')
+  let commence = false
 
-  // Fond : le dormeur, en bleu froid
-  const dormeur = document.createElement('img')
-  dormeur.src = 'img/chambre.webp'
-  dormeur.alt = ''
-  dormeur.style.filter = FILTRE_BLEU
+  const ecran = document.createElement('div')
+  ecran.className = 'fixed inset-0 overflow-hidden bg-[#021a2b]'
 
-  afficherEcran({
-    fond: dormeur,
-    couleur: '#dbeafe',
-    voile: 'linear-gradient(to right, rgb(2 6 23 / 0.95), rgb(2 6 23 / 0.2) 70%)',
-    titre: 'NIGHTMARE',
-    texte: 'Cinq cauchemars te séparent du réveil. Trouve comment sortir de chacun.',
-    bouton: "S'endormir",
-    note: 'Le jeu passe en plein écran. Échap pour en sortir.',
-    action: commencer,
+  // Décor en 16:9 qui couvre tout l'écran : textes et porte restent calés sur l'image
+  const decor = document.createElement('div')
+  decor.className =
+    '@container absolute top-1/2 left-1/2 aspect-video w-[max(100vw,177.78dvh)] -translate-x-1/2 -translate-y-1/2'
+
+  const fond = document.createElement('img')
+  fond.src = 'img/interface.webp'
+  fond.alt = ''
+  fond.draggable = false
+  fond.className = 'absolute inset-0 h-full w-full select-none'
+
+  // Lueurs chaudes par-dessus la porte : l'une respire en continu, l'autre s'allume au survol
+  const autourDeLaPorte = { x: PORTE.x - 6, y: PORTE.y - 6, largeur: PORTE.largeur + 12, hauteur: PORTE.hauteur + 12 }
+  const [lueur, lueurSurvol] = [0.15, 0].map((opacite) => {
+    const calque = document.createElement('div')
+    placer(calque, autourDeLaPorte)
+    calque.className = 'pointer-events-none mix-blend-screen'
+    calque.style.background = 'radial-gradient(ellipse at 45% 55%, rgb(255 222 170 / 0.55), transparent 62%)'
+    calque.style.opacity = String(opacite)
+    return calque
+  })
+
+  const porte = document.createElement('button')
+  porte.className = 'absolute cursor-pointer'
+  porte.setAttribute('aria-label', 'Entrer par la porte')
+  porte.title = 'Entrer'
+  placer(porte, PORTE)
+
+  // Texte, bouton et note sous le titre
+  const bloc = document.createElement('div')
+  bloc.className = 'absolute flex w-[23cqw] flex-col items-start gap-[2.2cqw]'
+  bloc.style.left = `${TEXTE.x}%`
+  bloc.style.top = `${TEXTE.y}%`
+  bloc.innerHTML = `
+    <h1 class="sr-only">Nightmare</h1>
+    <p class="texte-nightmare text-[1.35cqw] leading-relaxed">
+      Cinq cauchemars te séparent du réveil. Trouve comment sortir de chacun.
+    </p>
+    <button data-commencer class="bouton-nightmare px-[2.4cqw] py-[0.95cqw] text-[1.05cqw]">S'endormir</button>
+    <p class="texte-nightmare text-[0.8cqw] tracking-wide opacity-60">
+      Le jeu passe en plein écran. Échap pour en sortir.
+    </p>`
+
+  decor.append(fond, lueur, lueurSurvol, porte, bloc)
+  ecran.append(decor)
+
+  bloc.querySelector('[data-commencer]').addEventListener('click', commencer)
+  porte.addEventListener('click', commencer)
+
+  afficherPlein(ecran, () => {
+    const animations = [
+      // Le décor respire lentement
+      gsap.to(fond, { scale: 1.035, duration: 7, repeat: -1, yoyo: true, ease: 'sine.inOut' }),
+      // La porte palpite doucement
+      gsap.to(lueur, { opacity: 0.32, duration: 3.2, repeat: -1, yoyo: true, ease: 'sine.inOut' }),
+      // Le texte apparaît après le décor
+      gsap.from([...bloc.children], { opacity: 0, y: 12, duration: 1.1, delay: 0.8, stagger: 0.25, ease: 'power2.out' }),
+    ]
+    const survol = (actif) => gsap.to(lueurSurvol, { opacity: actif ? 0.6 : 0, duration: 0.6, overwrite: true })
+    porte.addEventListener('pointerenter', () => survol(true))
+    porte.addEventListener('pointerleave', () => survol(false))
+    return () => animations.forEach((animation) => animation.kill())
   })
 
   function commencer() {
+    if (commence) return
+    commence = true
     passerEnPleinEcran()
     demarrerChrono()
     ambiance('passage') // la vidéo n'a pas de son : l'ambiance continue, plus bas

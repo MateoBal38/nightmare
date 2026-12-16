@@ -185,3 +185,49 @@ body,
   box-shadow: 0 0 0.6cqw 0.2cqw rgb(255 59 48 / 0.8);
   animation: clignote 1s steps(1) infinite;
 }
+
+/* ------------------------------------------------------------------ */
+/* DA de l'écran d'accueil (interface.webp), reprise sur l'écran de fin */
+/* Couleurs relevées sur le titre NIGHTMARE de l'image                  */
+/* ------------------------------------------------------------------ */
+
+/* Titre en capitales espacées, dégradé cyan -> blanc bleuté, léger halo */
+.titre-nightmare {
+  font-family: ui-serif, Georgia, 'Times New Roman', serif;
+  letter-spacing: 0.14em;
+  background: linear-gradient(90deg, #75e8f2, #e0f9fe 55%, #f4fcff);
+  background-clip: text;
+  -webkit-background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 0.3em rgb(117 232 242 / 0.45));
+}
+
+/* Texte courant : blanc bleuté, ombre pour rester lisible sur la fumée */
+.texte-nightmare {
+  font-family: ui-serif, Georgia, 'Times New Roman', serif;
+  color: rgb(224 249 254 / 0.88);
+  text-shadow: 0 0.1em 0.8em rgb(2 16 30 / 0.9);
+}
+
+/* Bouton : filet cyan, fond nuit translucide, halo au survol */
+.bouton-nightmare {
+  cursor: pointer;
+  border: 1px solid rgb(117 232 242 / 0.5);
+  background: rgb(4 44 69 / 0.35);
+  color: #e0f9fe;
+  font-family: ui-serif, Georgia, 'Times New Roman', serif;
+  text-transform: uppercase;
+  letter-spacing: 0.35em;
+  transition: letter-spacing 0.5s, border-color 0.4s, box-shadow 0.4s, background-color 0.4s;
+}
+
+.bouton-nightmare:hover,
+.bouton-nightmare:focus-visible {
+  outline: none;
+  border-color: rgb(117 232 242 / 0.95);
+  background: rgb(4 44 69 / 0.55);
+  box-shadow:
+    0 0 1.2em rgb(117 232 242 / 0.35),
+    inset 0 0 1em rgb(117 232 242 / 0.12);
+  letter-spacing: 0.45em;
+}
