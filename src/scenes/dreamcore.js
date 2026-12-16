@@ -52,7 +52,7 @@ export function dreamcore(terminer) {
 
   const dehors = {
     nom: 'Dreamcore - Dehors',
-    image: 'img/dreamcore/outside.webp',
+    image: 'img/dreamcore/outside.png',
     zones: [{
       nom: 'Maison', x: 38, y: 34, largeur: 26, hauteur: 31,
       action: () => afficherRooms([dedans]),
