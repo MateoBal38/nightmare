@@ -1,5 +1,6 @@
 import gsap from 'gsap'
 import { url } from './prechargement.js'
+import { TEXTES } from '../textes.js'
 
 // Filtre bleu froid appliqué à la photo du dormeur
 export const FILTRE_BLEU = 'grayscale(0.9) sepia(1) hue-rotate(175deg) saturate(2) brightness(0.75)'
@@ -13,7 +14,7 @@ function creerEcran(suite) {
   const passer = document.createElement('button')
   passer.className =
     'absolute right-6 bottom-6 z-10 cursor-pointer rounded border border-white/60 bg-black/50 px-4 py-2 hover:bg-white/20'
-  passer.textContent = 'Passer ▸'
+  passer.textContent = TEXTES.cinematique.passer
 
   let finie = false
   function terminer() {

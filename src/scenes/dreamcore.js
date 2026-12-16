@@ -1,9 +1,10 @@
 import gsap from 'gsap'
-import { afficherRooms, afficherMessage } from '../engine/scenes.js'
-import { ajouterItem, dessinerItem, possedeItem } from '../engine/inventory.js'
+import { afficherRooms, afficherMessage, fermerMessage, reussir } from '../engine/scenes.js'
+import { ajouterItem, dessinerItem, possedeItem, ITEMS } from '../engine/inventory.js'
 import { ambiance, bruitage } from '../engine/son.js'
+import { TEXTES } from '../textes.js'
 
-const TEXTE_ARRIVEE = "C'est étrange... J'ai l'impression d'être déjà venu ici..."
+const T = TEXTES.dreamcore
 const BALLONS = [
   { nom: 'jaune', image: 'yellow', x: 39, y: 21, couleur: '#ffce32' },
   { nom: 'vert', image: 'green', x: 46.5, y: 13, couleur: '#15964b' },
@@ -58,7 +59,7 @@ export function dreamcore(terminer) {
     preparer(room) {
       if (premiereVisite) {
         premiereVisite = false
-        afficherMessage(TEXTE_ARRIVEE)
+        afficherMessage(T.arrivee)
       }
 
       const animations = gsap.context(() => {}, room)
@@ -84,7 +85,7 @@ export function dreamcore(terminer) {
 
       function eclater(bouton, ballon) {
         if (room.inert || bouton.hidden || !possedeItem('couteau')) return
-        document.querySelector('#message')?.remove()
+        fermerMessage()
         const correct = ballon === ordre[etape]
         etape = correct ? etape + 1 : 0
         room.inert = !correct || etape === ordre.length
@@ -101,13 +102,13 @@ export function dreamcore(terminer) {
           })
         } else if (etape === ordre.length) {
           bruitage('victoire') // des enfants applaudissent, quelque part
-          gsap.delayedCall(1.45, terminer)
+          gsap.delayedCall(1.2, () => reussir(T.sortie, terminer, 'dreamcore'))
         }
       }
 
       return () => {
         animations.revert()
-        document.querySelector('#message')?.remove()
+        fermerMessage()
       }
     },
   }
@@ -151,7 +152,7 @@ export function dreamcore(terminer) {
           if (!possedeItem('couteau') || fondu) return
           bruitage('decoupe')
           room.inert = true
-          document.querySelector('#message')?.remove()
+          fermerMessage()
           const noir = document.createElement('div')
           noir.className = 'fixed inset-0 z-50 bg-black opacity-0'
           room.append(noir)
@@ -239,13 +240,13 @@ export function dreamcore(terminer) {
       bouton.addEventListener('click', () => {
         ajouterItem('couteau')
         bouton.remove()
-        afficherMessage('Couteau ajouté à l’inventaire.')
+        afficherMessage(TEXTES.inventaire.ajout(ITEMS.couteau.nom))
       })
       room.append(bouton)
     },
   }
 
-  afficherRooms([dehors], 0, 'Dreamcore')
+  afficherRooms([dehors], 0, T.lieu)
 }
 
 function explosion(room, { x, y, couleur }) {

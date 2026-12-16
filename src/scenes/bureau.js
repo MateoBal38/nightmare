@@ -1,6 +1,9 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage, placer, reussir } from '../engine/scenes.js'
 import { ambiance, bruitage } from '../engine/son.js'
+import { TEXTES, TEXTES_TERMINAL } from '../textes.js'
+
+const T = TEXTES.bureau
 
 // Mécanique : les 8 écrans du mur sont en NO SIGNAL. Le joueur fouille le terminal
 // (ls, cd, cat) ; chaque bonne étape rallume un écran. Au bout du chemin, mdp.txt
@@ -19,15 +22,15 @@ const DOSSIER_DEPART = '/home/gardien'
 const FICHIERS = {
   home: {
     gardien: {
-      'notes.txt': 'Ils sont dans les caméras.',
+      'notes.txt': TEXTES_TERMINAL.fichiers.notes,
       cameras: {
-        cam01: { 'flux.log': 'Couloir B. Rien à signaler.' },
-        cam02: { 'flux.log': 'Parking. Rien à signaler.' },
-        cam03: { 'flux.log': 'Escalier. Quelque chose a bougé. Puis plus rien.' },
-        cam04: { 'flux.log': 'Signal perdu à 2h47.' },
+        cam01: { 'flux.log': TEXTES_TERMINAL.fichiers.cam01 },
+        cam02: { 'flux.log': TEXTES_TERMINAL.fichiers.cam02 },
+        cam03: { 'flux.log': TEXTES_TERMINAL.fichiers.cam03 },
+        cam04: { 'flux.log': TEXTES_TERMINAL.fichiers.cam04 },
         archives: {
           '2h47': {
-            'mdp.txt': `Code du boîtier : ${MOT_DE_PASSE}`,
+            'mdp.txt': TEXTES_TERMINAL.fichiers.mdp(MOT_DE_PASSE),
           },
         },
       },
@@ -163,8 +166,8 @@ export function bureau(terminer) {
       creerClavier(room)
       creerVoyant(room)
 
-      afficher('Poste de surveillance - session gardien', "Tape 'help' pour l'aide.", '')
-      afficherMessage('Plus aucun signal. Le terminal du bureau est encore allumé.')
+      afficher(...TEXTES_TERMINAL.bienvenue)
+      afficherMessage(T.arrivee)
       document.addEventListener('keydown', echap)
       document.addEventListener('pointerdown', clicAcote)
       return () => {
@@ -245,20 +248,13 @@ export function bureau(terminer) {
   // (pour vérifier les étapes), ou rien si elle a échoué.
   const COMMANDES = {
     help() {
-      afficher(
-        'Commandes disponibles :',
-        '  ls [dossier]     liste le contenu du dossier',
-        '  cd <dossier>     entre dans un dossier (cd .. pour remonter)',
-        '  cat <fichier>    affiche le contenu d’un fichier',
-        '  help             affiche cette aide',
-        'Flèche du haut : commandes précédentes.',
-      )
+      afficher(...TEXTES_TERMINAL.aide)
     },
 
     ls(argument) {
       const chemin = resoudre(argument)
       const element = trouver(chemin)
-      if (element === undefined) return afficher(`ls: ${argument}: aucun fichier ou dossier de ce nom`)
+      if (element === undefined) return afficher(TEXTES_TERMINAL.introuvable('ls', argument))
       if (typeof element === 'string') {
         afficher(argument) // ls sur un fichier affiche juste son nom
         return chemin
@@ -275,18 +271,18 @@ export function bureau(terminer) {
     cd(argument = '~') {
       const chemin = resoudre(argument)
       const element = trouver(chemin)
-      if (element === undefined) return afficher(`cd: ${argument}: aucun fichier ou dossier de ce nom`)
-      if (typeof element === 'string') return afficher(`cd: ${argument}: n'est pas un dossier`)
+      if (element === undefined) return afficher(TEXTES_TERMINAL.introuvable('cd', argument))
+      if (typeof element === 'string') return afficher(TEXTES_TERMINAL.pasUnDossier(argument))
       dossier = chemin
       return chemin
     },
 
     cat(argument) {
-      if (!argument) return afficher('cat: il manque le nom du fichier')
+      if (!argument) return afficher(TEXTES_TERMINAL.catSansFichier)
       const chemin = resoudre(argument)
       const element = trouver(chemin)
-      if (element === undefined) return afficher(`cat: ${argument}: aucun fichier ou dossier de ce nom`)
-      if (typeof element === 'object') return afficher(`cat: ${argument}: est un dossier`)
+      if (element === undefined) return afficher(TEXTES_TERMINAL.introuvable('cat', argument))
+      if (typeof element === 'object') return afficher(TEXTES_TERMINAL.estUnDossier(argument))
       afficher(element)
       return chemin
     },
@@ -299,7 +295,7 @@ export function bureau(terminer) {
 
     historique.push(texte)
     if (!Object.hasOwn(COMMANDES, nom)) {
-      afficher(`${nom}: command not found`)
+      afficher(TEXTES_TERMINAL.inconnue(nom))
       return
     }
 
@@ -322,7 +318,7 @@ export function bureau(terminer) {
     if (nom === 'cat' && chemin === ETAPES.at(-1).chemin && !codeLu) {
       codeLu = true
       voyant?.classList.add('voyant-allume')
-      afficherMessage('Un boîtier à code clignote sur le mur, à gauche.')
+      afficherMessage(T.codeTrouve)
     }
   }
 
@@ -457,10 +453,10 @@ export function bureau(terminer) {
 
     clavier.innerHTML = `
       <form data-boitier class="flex w-[30cqw] flex-col gap-[1.2cqw] rounded-md border border-white/30 bg-neutral-950 p-[2cqw] font-mono text-[1.2cqw]">
-        <p class="tracking-widest text-white/70">BOÎTIER À CODE</p>
-        <input data-code class="border border-white/30 bg-black px-[1cqw] py-[0.6cqw] tracking-[0.3em] uppercase outline-none focus:border-white/70"
-          placeholder="MOT DE PASSE" autocomplete="off" spellcheck="false" />
-        <button class="cursor-pointer border border-white/30 py-[0.6cqw] hover:bg-white/10">VALIDER</button>
+        <p class="tracking-widest text-white/70 uppercase">${T.boitierTitre}</p>
+        <input data-code class="border border-white/30 bg-black px-[1cqw] py-[0.6cqw] tracking-[0.3em] uppercase outline-none placeholder:uppercase focus:border-white/70"
+          placeholder="${T.boitierPlaceholder}" autocomplete="off" spellcheck="false" />
+        <button class="cursor-pointer border border-white/30 py-[0.6cqw] uppercase hover:bg-white/10">${T.boitierValider}</button>
       </form>`
 
     const boitier = clavier.querySelector('[data-boitier]')
@@ -481,7 +477,7 @@ export function bureau(terminer) {
 
   function ouvrirClavier() {
     if (!codeLu) {
-      afficherMessage('Un boîtier électrique, éteint. Il attend un code que tu ne connais pas encore.')
+      afficherMessage(T.boitierEteint)
       return
     }
     fermer(fenetre)
@@ -502,7 +498,7 @@ export function bureau(terminer) {
 
   // Bon code : à brancher sur la suite. Pour l'instant, on termine le cauchemar.
   function onSuccess() {
-    reussir('Le boîtier cède. Un par un, les yeux se ferment.', terminer)
+    reussir(T.sortie, terminer, 'bureau')
   }
 
   // --- Ouverture / fermeture des fenêtres ------------------------------------
@@ -528,5 +524,5 @@ export function bureau(terminer) {
     if (!fenetre.contains(e.target)) fermer(fenetre)
   }
 
-  afficherRooms([poste], 0, 'Le poste de surveillance')
+  afficherRooms([poste], 0, T.lieu)
 }

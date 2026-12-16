@@ -5,8 +5,11 @@ import { jouerVideo } from './engine/video.js'
 import { ambiance } from './engine/son.js'
 import { ajouterHud } from './engine/hud.js'
 import { surveillerMobile } from './engine/mobile.js'
+import { effacerSauvegarde, sauvegarder } from './engine/sauvegarde.js'
+import { chronoEnMarche, tempsEcoule } from './engine/chrono.js'
 import { avertissement } from './scenes/avertissement.js'
 import { intro } from './scenes/intro.js'
+import { prologue } from './scenes/prologue.js'
 import { metropolis } from './scenes/metropolis.js'
 import { bureau } from './scenes/bureau.js'
 import { horloge } from './scenes/horloge.js'
@@ -27,6 +30,7 @@ const transition = (terminer) => {
 const scenes = [
   avertissement, // avertissement photosensible + préchargement de tous les fichiers
   intro,
+  prologue, // l'Ombre et les cinq fragments qu'elle t'a pris
   transition,
   metropolis,
   transition,
@@ -39,14 +43,32 @@ const scenes = [
   dreamcore,
   fin,
 ]
+// Première scène de la partie elle-même (après l'avertissement et l'accueil) :
+// la barre de progression part d'ici, et la sauvegarde commence ici.
+const DEBUT_PARTIE = scenes.indexOf(intro) + 1
+
+// Sauvegarde : chaque scène de la partie est notée au moment où elle commence.
+// Recharger la page propose ensuite de la reprendre depuis l'accueil.
+function noterScene(numero) {
+  if (scenes[numero] === fin) effacerSauvegarde() // partie finie
+  else if (numero >= DEBUT_PARTIE) sauvegarder({ scene: numero, temps: tempsEcoule() })
+}
+// Le temps du chrono est aussi noté régulièrement, et quand on quitte la page
+function noterTemps() {
+  if (chronoEnMarche()) sauvegarder({ temps: tempsEcoule() })
+}
+setInterval(noterTemps, 2000)
+addEventListener('pagehide', noterTemps)
+
 surveillerMobile()
 ajouterHud()
-enchainerScenes(scenes)
+enchainerScenes(scenes, { debut: DEBUT_PARTIE, surScene: noterScene })
 
 // Menu 🐞 en bas à gauche pour sauter directement à un cauchemar (toujours visible)
 ajouterMenuDebug(
   {
     Accueil: intro,
+    Prologue: prologue,
     '1. Metropolis': metropolis,
     '2. Bureau': bureau,
     '3. Horloge': horloge,

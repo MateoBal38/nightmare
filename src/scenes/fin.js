@@ -3,19 +3,27 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { afficherPlein } from '../engine/scenes.js'
 import { AMBIANCES, ambiance, volumeAmbiance } from '../engine/son.js'
 import { arreterChrono, formaterTempsLong } from '../engine/chrono.js'
+import { TEXTES } from '../textes.js'
+import { CAUCHEMARS, creerLueur, creerNomFragment } from '../engine/lueurs.js'
+
+const T = TEXTES.fin
 
 gsap.registerPlugin(ScrollTrigger)
 
 // Fin du jeu : le joueur fait défiler la page pour se réveiller.
-//   1. Cauchemar : une silhouette se tient derrière le volet de la fenêtre
-//   2. Elle s'efface, le volet se lève sur un ciel de rêve
+//   1. Cauchemar : l'Ombre se tient derrière le volet. Les cinq fragments reviennent des bords
+//      de l'écran (là où le prologue les avait envoyés) et la frappent un à un : elle se dissout
+//   2. Le volet se lève sur un ciel de rêve
 //   3. Rêve : on s'approche de la fenêtre, les méduses passent, les nuages s'écartent
 //   4. Réalité : la chambre et la vue redeviennent normales, on recule
 //   5. Écran de fin
 // Les images sont dans public/img/dream (les originaux en PNG sont dans sources/dream).
 
 // Hauteur de la page à faire défiler, en écrans : plus grand = animation plus lente
-const LONGUEUR = 8
+const LONGUEUR = 11
+
+// Temps ajouté au début de la timeline pour l'affrontement : tout ce qui suit est décalé d'autant
+const AFFRONTEMENT = 3.3
 
 // Les images de la chambre font 3840 × 2160 : toutes les positions sont en pixels de cette image
 const L = 3840
@@ -68,6 +76,10 @@ export function fin() {
     vueReve, nuageGauche, nuageDroite, meduseGauche, meduseDroite, vueNormale,
     volet, fantome, chambreReve, chambreNormale,
   )
+  // Les lueurs des fragments, par-dessus la chambre (elles partent hors du cadre)
+  const lueurs = CAUCHEMARS.map(creerLueur)
+  zoom.append(...lueurs)
+  zoom.classList.add('@container')
   decor.append(zoom)
 
   // Ombres en haut et en bas de l'écran, comme au cinéma : le texte reste lisible
@@ -80,13 +92,7 @@ export function fin() {
     'pointer-events-none absolute inset-x-0 bottom-0 h-[26vh] bg-linear-to-t from-black/75 via-black/30 to-transparent'
 
   // Phrases qui apparaissent en fondu au fil du défilement, en haut de l'écran
-  const phrases = [
-    'Le dernier cauchemar attend derrière le volet.',
-    "Il n'a plus de prise sur toi.",
-    'Le volet se lève.',
-    'Enfin, un rêve.',
-    'Puis, doucement, le jour.',
-  ].map((texte) => {
+  const phrases = T.phrases.map((texte) => {
     const p = document.createElement('p')
     p.className =
       'pointer-events-none absolute inset-x-0 top-[7vh] mx-auto flex max-w-[80vw] flex-col items-center gap-[0.7em] text-center font-serif text-[clamp(1.2rem,2.3vw,2.6rem)] tracking-[0.04em] text-[#f4ead9] opacity-0 [text-shadow:0_1px_12px_rgb(0_0_0/0.6)]'
@@ -112,12 +118,8 @@ export function fin() {
   const action = indice.querySelector('[data-action]')
 
   // Action proposée selon l'avancement de la timeline (de 0 à 10)
-  const ACTIONS = [
-    { jusqua: 2, texte: "Fais défiler pour affronter l'ombre" },
-    { jusqua: 4, texte: 'Fais défiler pour ouvrir le volet' },
-    { jusqua: 7, texte: 'Fais défiler pour entrer dans le rêve' },
-    { jusqua: 9, texte: 'Fais défiler pour te réveiller' },
-  ]
+  const D = AFFRONTEMENT
+  const ACTIONS = [4.9, 4 + D, 7 + D, 9 + D].map((jusqua, i) => ({ jusqua, texte: T.actions[i] }))
   function majIndice(temps) {
     const texte = ACTIONS.find((etape) => temps < etape.jusqua)?.texte ?? ''
     if (action.textContent === texte) return
@@ -138,17 +140,15 @@ export function fin() {
   ecranFin.style.background =
     'linear-gradient(to right, rgb(2 26 43 / 0.92), rgb(4 44 69 / 0.6) 38%, transparent 68%)'
   ecranFin.innerHTML = `
-    <h1 data-titre class="titre-nightmare text-[clamp(2.5rem,7.5vw,8.5rem)] leading-none">RÉVEIL</h1>
-    <p class="texte-nightmare max-w-[30ch] text-[clamp(1rem,1.5vw,1.6rem)] leading-relaxed">
-      Les cinq portes sont refermées. Dehors, il fait jour. Tu peux ouvrir les yeux.
-    </p>
+    <h1 data-titre class="titre-nightmare text-[clamp(2.5rem,7.5vw,8.5rem)] leading-none uppercase">${T.titre}</h1>
+    <p class="texte-nightmare max-w-[30ch] text-[clamp(1rem,1.5vw,1.6rem)] leading-relaxed">${T.texte}</p>
     <button data-rejouer class="bouton-nightmare mt-[1vh] px-[2.4vw] py-[0.95vw] text-[clamp(0.85rem,1.05vw,1.2rem)]">
-      Se rendormir
+      ${T.rejouer}
     </button>
     <p data-duree class="texte-nightmare font-mono text-sm tracking-[0.2em] opacity-80"></p>
-    <p class="texte-nightmare text-sm tracking-wide opacity-60">Merci d'avoir joué à Nightmare.</p>`
+    <p class="texte-nightmare text-sm tracking-wide opacity-60">${T.merci}</p>`
   const temps = ecranFin.querySelector('[data-duree]')
-  if (duree > 0) temps.textContent = `Réveillé en ${formaterTempsLong(duree)}`
+  if (duree > 0) temps.textContent = T.duree(formaterTempsLong(duree))
   else temps.remove()
   ecranFin.querySelector('[data-rejouer]').addEventListener('click', () => location.reload())
 
@@ -156,7 +156,14 @@ export function fin() {
   const noir = document.createElement('div')
   noir.className = 'pointer-events-none absolute inset-0 bg-black'
 
-  scene.append(decor, ombreHaut, ombreBas, ...phrases, indice, ecranFin, noir)
+  // Noms des fragments, sous la phrase du haut : ils s'allument quand leur lueur revient
+  const noms = document.createElement('div')
+  noms.className =
+    'pointer-events-none absolute inset-x-0 top-[calc(7vh+clamp(3.5rem,6vw,6.5rem))] mx-auto flex max-w-[90vw] flex-wrap justify-center gap-x-[2.5vw] gap-y-2 font-serif text-[clamp(0.85rem,1.35vw,1.5rem)] tracking-[0.25em] uppercase'
+  const motsFragments = TEXTES.prologue.fragments.map(creerNomFragment)
+  noms.append(...motsFragments)
+
+  scene.append(decor, ombreHaut, ombreBas, ...phrases, noms, indice, ecranFin, noir)
   piste.append(scene)
   page.append(piste)
 
@@ -166,8 +173,8 @@ export function fin() {
   const NUIT = AMBIANCES.fin.nuit
   function majSon(temps) {
     const entre = (a, b) => Math.min(1, Math.max(0, (temps - a) / (b - a)))
-    volumeAmbiance('nuit', NUIT * (1 - entre(2.5, 4.5)))
-    volumeAmbiance('generale', 0.6 * entre(2.8, 4.5) * (1 - 0.5 * entre(7, 9)))
+    volumeAmbiance('nuit', NUIT * (1 - entre(2.5 + D, 4.5 + D)))
+    volumeAmbiance('generale', 0.6 * entre(2.8 + D, 4.5 + D) * (1 - 0.5 * entre(7 + D, 9 + D)))
   }
 
   afficherPlein(page, () => {
@@ -212,7 +219,7 @@ export function fin() {
     }
   })
 
-  // Timeline complète, de 0 à 10 : le défilement la fait avancer ou reculer
+  // Timeline complète, de 0 à 10 + AFFRONTEMENT : le défilement la fait avancer ou reculer
   function construireTimeline() {
     const tl = gsap.timeline({ defaults: { ease: 'none' } })
     // État de départ
@@ -224,42 +231,62 @@ export function fin() {
       tl.to(phrases[numero], { opacity: 0, y: -20, duration: 0.4 }, fin - 0.4)
     }
 
-    // 1. Cauchemar (0 → 2) : la silhouette n'apparaît qu'au premier défilement, en fondu
+    // 1. Cauchemar et affrontement (0 → 4.9) : l'Ombre apparaît au premier défilement.
+    // Les fragments reviennent des bords de l'écran (l'envers du prologue), leur nom
+    // s'allume et reste allumé ; à chaque impact l'Ombre faiblit, au cinquième elle se dissout.
     tl.fromTo(fantome, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8, ease: 'power1.in' }, 0.05)
-    phrase(0, 0.5, 1.9)
+    phrase(0, 0.5, 1.6)
 
-    // 2. La silhouette s'efface, le volet se lève (2 → 4)
-    phrase(1, 1.9, 3)
-    tl.to(fantome, { autoAlpha: 0, filter: 'blur(30px)', duration: 1 }, 2)
-    phrase(2, 3, 4.2)
-    tl.to(volet, { yPercent: -100, duration: 1.4, ease: 'power1.inOut' }, 2.9)
+    const ARRIVEE = { x: FENETRE_REVE.x, y: FENETRE_REVE.y }
+    let impact = 0
+    lueurs.forEach((lueur, i) => {
+      const depart = 1.4 + i * 0.45
+      impact = depart + 0.9
+      tl.fromTo(motsFragments[i], { opacity: 0, y: 6 }, { opacity: 1, y: 0, duration: 0.3 }, depart)
+      tl.fromTo(lueur, { opacity: 0, scale: 1.6 }, { opacity: 1, scale: 1, duration: 0.25 }, depart)
+      // Trajet en courbe, du bord de l'écran jusqu'à l'Ombre
+      tl.fromTo(lueur, { left: `${(CAUCHEMARS[i].x / L) * 100}%` }, { left: `${(ARRIVEE.x / L) * 100}%`, duration: 0.9, ease: 'power2.in' }, depart)
+      tl.fromTo(lueur, { top: `${(CAUCHEMARS[i].y / H) * 100}%` }, { top: `${(ARRIVEE.y / H) * 100}%`, duration: 0.9, ease: 'power1.out' }, depart)
+      // Impact : la lueur éclate en lumière, l'Ombre est éblouie puis faiblit
+      tl.to(lueur, { scale: 4, opacity: 0, duration: 0.35, ease: 'power2.out' }, impact)
+      tl.fromTo(silhouette, { filter: 'brightness(1)' }, { filter: 'brightness(4)', duration: 0.1, yoyo: true, repeat: 1 }, impact)
+      tl.to(fantome, { opacity: 1 - (i + 1) * 0.12, duration: 0.25 }, impact + 0.1)
+    })
+    // Le cinquième fragment l'achève
+    tl.to(fantome, { autoAlpha: 0, filter: 'blur(30px)', duration: 0.8 }, impact + 0.15)
+    phrase(1, impact + 0.2, impact + 1.4)
+    tl.to(motsFragments, { opacity: 0, y: -10, duration: 0.4 }, impact + 1)
 
-    // 3. Rêve : on s'approche de la fenêtre, les méduses traversent, les nuages s'écartent (4 → 7)
-    phrase(3, 4.4, 6.8)
-    tl.to(zoom, { scale: 2, duration: 2.4, ease: 'power1.inOut' }, 4)
-    tl.fromTo(meduseGauche, { xPercent: 30 }, { xPercent: -120, duration: 3 }, 4)
-    tl.fromTo(meduseDroite, { xPercent: -30, yPercent: 10 }, { xPercent: 150, yPercent: -30, duration: 3 }, 4.2)
-    tl.to(nuageGauche, { xPercent: -45, opacity: 0.6, duration: 2.6 }, 4.4)
-    tl.to(nuageDroite, { xPercent: 45, opacity: 0.6, duration: 2.6 }, 4.4)
-    tl.to(vueReve, { scale: 1.08, duration: 3 }, 4)
+    // 2. Le volet se lève (D → 4 + D)
+    phrase(2, 3 + D, 4.2 + D)
+    tl.to(volet, { yPercent: -100, duration: 1.4, ease: 'power1.inOut' }, 2.9 + D)
 
-    // 4. Réalité : tout redevient normal, on recule (7 → 9)
-    phrase(4, 7, 8.8)
-    tl.to(zoom, { scale: 1, duration: 2, ease: 'power1.inOut' }, 7)
-    tl.to([vueNormale, chambreNormale], { opacity: 1, duration: 1.4, ease: 'power1.inOut' }, 7.2)
-    tl.to([meduseGauche, meduseDroite, nuageGauche, nuageDroite], { opacity: 0, duration: 0.8 }, 7.2)
+    // 3. Rêve : on s'approche de la fenêtre, les méduses traversent, les nuages s'écartent
+    phrase(3, 4.4 + D, 6.8 + D)
+    tl.to(zoom, { scale: 2, duration: 2.4, ease: 'power1.inOut' }, 4 + D)
+    tl.fromTo(meduseGauche, { xPercent: 30 }, { xPercent: -120, duration: 3 }, 4 + D)
+    tl.fromTo(meduseDroite, { xPercent: -30, yPercent: 10 }, { xPercent: 150, yPercent: -30, duration: 3 }, 4.2 + D)
+    tl.to(nuageGauche, { xPercent: -45, opacity: 0.6, duration: 2.6 }, 4.4 + D)
+    tl.to(nuageDroite, { xPercent: 45, opacity: 0.6, duration: 2.6 }, 4.4 + D)
+    tl.to(vueReve, { scale: 1.08, duration: 3 }, 4 + D)
 
-    // 5. Écran de fin (9 → 10)
-    tl.to([ombreHaut, ombreBas], { opacity: 0, duration: 0.6 }, 8.8)
-    tl.fromTo(ecranFin, { opacity: 0 }, { opacity: 1, duration: 0.6 }, 9)
+    // 4. Réalité : tout redevient normal, on recule
+    phrase(4, 7 + D, 8.8 + D)
+    tl.to(zoom, { scale: 1, duration: 2, ease: 'power1.inOut' }, 7 + D)
+    tl.to([vueNormale, chambreNormale], { opacity: 1, duration: 1.4, ease: 'power1.inOut' }, 7.2 + D)
+    tl.to([meduseGauche, meduseDroite, nuageGauche, nuageDroite], { opacity: 0, duration: 0.8 }, 7.2 + D)
+
+    // 5. Écran de fin
+    tl.to([ombreHaut, ombreBas], { opacity: 0, duration: 0.6 }, 8.8 + D)
+    tl.fromTo(ecranFin, { opacity: 0 }, { opacity: 1, duration: 0.6 }, 9 + D)
     tl.fromTo(
       ecranFin.querySelector('[data-titre]'),
       // Le halo cyan de .titre-nightmare est gardé pendant que le flou disparaît
       { filter: 'blur(20px) drop-shadow(0 0 0.3em rgb(117 232 242 / 0.45))', letterSpacing: '0.4em' },
       { filter: 'blur(0px) drop-shadow(0 0 0.3em rgb(117 232 242 / 0.45))', letterSpacing: '0.14em', duration: 0.9 },
-      9,
+      9 + D,
     )
-    tl.set({}, {}, 10) // garde un petit temps d'arrêt sur l'écran de fin
+    tl.set({}, {}, 10 + D) // garde un petit temps d'arrêt sur l'écran de fin
     return tl
   }
 }

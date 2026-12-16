@@ -1,6 +1,8 @@
 import gsap from 'gsap'
 import { url } from './prechargement.js'
 import { ajouterItem, dessinerItem, possedeItem, viderInventaire, ITEMS } from './inventory.js'
+import { retrouverFragment } from './sauvegarde.js'
+import { TEXTES } from '../textes.js'
 
 // Mettre à true pour voir le contour des zones cliquables par-dessus les vraies images
 const VOIR_ZONES = false
@@ -13,15 +15,30 @@ let nettoyer = null
 // Liste des scènes du jeu, et numéro de la prochaine à jouer
 let scenesDuJeu = []
 let numero = 0
+// Première scène qui compte dans la barre de progression, et fonction appelée à chaque scène
+let debutPartie = 0
+let surScene = null
 // Change à chaque saut du menu debug : les anciennes scènes encore en cours
 // (cinématique, minuteur de reussir...) ne peuvent alors plus lancer la suite
 let partie = 0
 
 // Joue les scènes l'une après l'autre.
 // Chaque scène reçoit une fonction à appeler quand elle est terminée.
-export function enchainerScenes(scenes) {
+//   debut    : numéro de la première scène de la partie (la barre de progression part de là)
+//   surScene : appelée avec le numéro de chaque scène qui commence (pour la sauvegarde)
+export function enchainerScenes(scenes, options = {}) {
   scenesDuJeu = scenes
+  debutPartie = options.debut ?? 0
+  surScene = options.surScene ?? null
   allerALaScene(0)
+}
+
+// Avancement de la partie, de 0 (première scène de la partie) à 1 (dernière scène)
+export function progression() {
+  const actuelle = numero - 1
+  const derniere = scenesDuJeu.length - 1
+  if (derniere <= debutPartie) return 0
+  return Math.min(1, Math.max(0, (actuelle - debutPartie) / (derniere - debutPartie)))
 }
 
 // Démarre le jeu à partir de la scène numéro "depart" (utilisé par le menu debug)
@@ -42,6 +59,7 @@ export function allerALaScene(depart) {
     numero++
     if (scene) cacherScene(() => {
       if (cettePartie !== partie) return
+      surScene?.(numero - 1)
       // Les changements de vue dans un même cauchemar passent par afficherRooms.
       viderInventaire()
       scene(suivante)
@@ -87,15 +105,27 @@ export function afficherRooms(rooms, numero = 0, lieu = '') {
   afficherRoom(rooms[numero], rooms.length > 1 ? aller : null, lieu)
 }
 
+// Titre du lieu en haut à gauche, à l'arrivée dans un cauchemar.
+//   lieu : un texte, ou { titre, perte } : "perte" dit en dessous ce que ce cauchemar t'a pris
 function afficherLieu(lieu) {
-  const titre = document.createElement('p')
+  const { titre: nom, perte } = typeof lieu === 'string' ? { titre: lieu } : lieu
+  const titre = document.createElement('div')
   titre.className =
-    'pointer-events-none fixed top-[calc(4vh+1.75rem)] left-[3vw] z-30 bg-black/65 px-4 py-2 font-serif text-[clamp(1rem,2vw,2rem)] tracking-wider text-white'
-  titre.textContent = lieu
+    'pointer-events-none fixed top-[calc(4vh+1.75rem)] left-[3vw] z-30 flex flex-col gap-1 bg-black/65 px-4 py-2 font-serif text-white'
+  const ligneNom = document.createElement('p')
+  ligneNom.className = 'text-[clamp(1rem,2vw,2rem)] tracking-wider'
+  ligneNom.textContent = nom
+  titre.append(ligneNom)
+  if (perte) {
+    const lignePerte = document.createElement('p')
+    lignePerte.className = 'text-[clamp(0.8rem,1.1vw,1.15rem)] italic text-white/75'
+    lignePerte.textContent = perte
+    titre.append(lignePerte)
+  }
   jeu.append(titre)
   gsap.timeline({ onComplete: () => titre.remove() })
     .from(titre, { opacity: 0, y: -6, duration: 0.5 })
-    .to(titre, { opacity: 0, duration: 0.7, delay: 2 })
+    .to(titre, { opacity: 0, duration: 0.7, delay: perte ? 4 : 2 })
 }
 
 // Affiche une room. Les flèches explicites remplacent la navigation en boucle.
@@ -196,11 +226,19 @@ export function placer(element, { x, y, largeur, hauteur }) {
   return element
 }
 
-// Énigme résolue : bloque les clics, affiche un message, puis termine le cauchemar
-export function reussir(texte, terminer) {
+// Énigme résolue : bloque les clics, affiche le message de sortie, puis termine le cauchemar
+// quand le message disparaît (ou dès que le joueur clique dessus).
+//   fragment : nom du cauchemar ('metropolis'...) : son fragment est retrouvé et annoncé
+export function reussir(texte, terminer, fragment) {
   jeu.inert = true
-  afficherMessage(texte)
-  gsap.delayedCall(2.5, terminer)
+  const partieDeLaReussite = partie
+  if (fragment) retrouverFragment(fragment)
+  afficherMessage(texte, {
+    fragment: fragment && TEXTES.fragmentRetrouve(TEXTES.fragments[fragment]),
+    ensuite: () => {
+      if (partieDeLaReussite === partie) terminer()
+    },
+  })
 }
 
 // Zone cliquable rectangulaire
@@ -253,25 +291,56 @@ export function envoyerDansInventaire(element, id) {
       if (partieDuRamassage !== partie) return
       element.remove()
       ajouterItem(id)
-      afficherMessage(`${ITEMS[id].nom} : ajouté à l'inventaire`)
+      afficherMessage(TEXTES.inventaire.ajout(ITEMS[id].nom))
     },
   })
 }
 
-// Petit message en bas de l'écran, qui disparaît tout seul
-export function afficherMessage(texte) {
-  document.querySelector('#message')?.remove() // un seul message à la fois
+// Secondes d'affichage par caractère : plus le texte est long, plus il reste
+const SECONDES_PAR_CARACTERE = 0.1
+
+// Message affiché en ce moment : { element, animation, ensuite }
+let messageEnCours = null
+
+// Petit message en bas de l'écran, qui disparaît tout seul. Un clic dessus le ferme.
+//   fragment : ligne ajoutée en dessous, pour annoncer un fragment retrouvé
+//   ensuite  : appelée quand le message disparaît (tout seul, au clic ou remplacé par un autre)
+export function afficherMessage(texte, { fragment, ensuite } = {}) {
+  fermerMessage(false) // un seul message à la fois
 
   const message = document.createElement('p')
   message.id = 'message'
   message.className =
-    'pointer-events-none fixed inset-x-0 bottom-8 z-30 mx-auto w-fit max-w-[90vw] rounded bg-black/80 px-6 py-3 text-lg'
+    'fixed inset-x-0 bottom-8 z-30 mx-auto flex w-fit max-w-[90vw] cursor-pointer flex-col items-center gap-1 rounded bg-black/80 px-6 py-3 text-center text-lg'
+  message.title = 'Cliquer pour fermer'
   message.textContent = texte
+  if (fragment) {
+    const ligne = document.createElement('span')
+    ligne.className = 'text-sm tracking-[0.25em] text-cyan-200/80 uppercase'
+    ligne.textContent = `✦ ${fragment} ✦`
+    message.append(ligne)
+  }
+  message.addEventListener('click', () => fermerMessage(true))
   document.body.append(message)
 
-  gsap
-    .timeline({ onComplete: () => message.remove() })
+  const longueur = texte.length + (fragment?.length ?? 0)
+  const animation = gsap
+    .timeline({ onComplete: () => fermerMessage(false) })
     .from(message, { opacity: 0, y: 20, duration: 0.3 })
-    // Plus le texte est long, plus il reste affiché
-    .to(message, { opacity: 0, duration: 0.3, delay: Math.max(2, texte.length * 0.06) })
+    .to(message, { opacity: 0, duration: 0.3, delay: Math.max(2.5, longueur * SECONDES_PAR_CARACTERE) })
+  messageEnCours = { element: message, animation, ensuite }
+}
+
+// Retire le message affiché (en fondu si "enFondu"), puis appelle sa fonction "ensuite"
+export function fermerMessage(enFondu = false) {
+  if (!messageEnCours) {
+    document.querySelector('#message')?.remove()
+    return
+  }
+  const { element, animation, ensuite } = messageEnCours
+  messageEnCours = null
+  animation.kill()
+  if (enFondu) gsap.to(element, { opacity: 0, duration: 0.2, onComplete: () => element.remove() })
+  else element.remove()
+  ensuite?.()
 }

@@ -1,5 +1,6 @@
 import { allerALaScene } from './scenes.js'
 import { ajouterItem, viderInventaire, ITEMS } from './inventory.js'
+import { effacerSauvegarde } from './sauvegarde.js'
 
 // Menu de debug : un bouton 🐞 en bas à gauche qui ouvre la liste des cauchemars.
 // Toujours visible, en dev comme sur le site en ligne.
@@ -52,9 +53,10 @@ export function ajouterMenuDebug(raccourcis, scenes) {
   }
   liste.append(bouton('Vider', viderInventaire))
 
-  // Reset : inventaire vidé et retour à l'accueil, comme une toute nouvelle partie
+  // Reset : inventaire et sauvegarde vidés, retour à l'accueil, comme une toute nouvelle partie
   const reset = bouton('↺ Reset', () => {
     liste.hidden = true
+    effacerSauvegarde()
     allerALaScene(0)
   })
   reset.className += ' mt-2 border-t border-white/20 text-red-300'

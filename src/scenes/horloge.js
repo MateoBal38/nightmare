@@ -2,6 +2,9 @@ import gsap from 'gsap'
 import { afficherRooms, afficherMessage, reussir, envoyerDansInventaire } from '../engine/scenes.js'
 import { possedeItem, dessinerItem } from '../engine/inventory.js'
 import { ambiance, bruitage } from '../engine/son.js'
+import { TEXTES } from '../textes.js'
+
+const T = TEXTES.horloge
 
 // Mécanique :
 //   room 1 : trois horloges ont encore des aiguilles. Leurs heures s'additionnent :
@@ -27,6 +30,13 @@ export function horloge(terminer) {
   let animation = null
   // Gardée ici pour que l'horloge fondue reste où on l'a laissée en revenant dans la room
   const positionAmo = { ...DEPART_AMO }
+  // Le texte d'arrivée de chaque salle n'est dit qu'à la première visite
+  const dejaVues = new Set()
+  function arriver(salle, texte) {
+    if (dejaVues.has(salle)) return
+    dejaVues.add(salle)
+    afficherMessage(texte)
+  }
 
   const murDHorloges = {
     nom: "Horloge - Le mur d'horloges",
@@ -38,7 +48,7 @@ export function horloge(terminer) {
         y: 2.8,
         largeur: 14.3,
         hauteur: 25.7,
-        action: () => afficherMessage("Il ne lui reste qu'une petite aiguille, plantée sur le 4. Il est 4 h."),
+        action: () => afficherMessage(T.horlogeHaut),
       },
       {
         nom: 'Horloge en bas à gauche',
@@ -46,7 +56,7 @@ export function horloge(terminer) {
         y: 61,
         largeur: 12.3,
         hauteur: 22,
-        action: () => afficherMessage('La petite aiguille tombe sur le 6, la grande sur le 2. Elle indique 6 h 10.'),
+        action: () => afficherMessage(T.horlogeBasGauche),
       },
       {
         nom: 'Horloge en bas à droite',
@@ -54,12 +64,12 @@ export function horloge(terminer) {
         y: 65,
         largeur: 11.3,
         hauteur: 19.5,
-        action: () => afficherMessage("Seule sa grande aiguille tient encore, sur le 8. Elle compte 40 minutes."),
+        action: () => afficherMessage(T.horlogeBasDroite),
       },
     ],
     preparer(room) {
       ajouterHorlogeAmo(room)
-      afficherMessage("Presque toutes les horloges ont perdu leurs aiguilles. Trois s'accrochent encore au temps.")
+      arriver('mur', T.arrivee)
     },
   }
 
@@ -72,7 +82,7 @@ export function horloge(terminer) {
     ],
     preparer(room) {
       ajouterMecanisme(room)
-      afficherMessage('Une porte de lumière, et un carré étrange dans le mur du fond.')
+      arriver('salle', T.salle)
       // En quittant la room : on arrête l'animation de la montre
       return () => {
         animation?.kill()
@@ -84,9 +94,9 @@ export function horloge(terminer) {
 
   function sortir() {
     if (porteOuverte) {
-      reussir('Le temps reprend. Tu passes dans la lumière.', terminer)
+      reussir(T.sortie, terminer, 'horloge')
     } else {
-      afficherMessage("La lumière est dure comme du verre. Ce n'est pas encore l'heure.")
+      afficherMessage(T.porteFermee)
     }
   }
 
@@ -98,7 +108,7 @@ export function horloge(terminer) {
     } else if (possedeItem('montre')) {
       if (!animation) animation = deverrouiller(e.currentTarget)
     } else {
-      afficherMessage("Un carré de pierre froide, gravé d'un petit cadran. Il attend quelque chose qui fait tic-tac.")
+      afficherMessage(T.carreFerme)
     }
   }
 
@@ -116,7 +126,7 @@ export function horloge(terminer) {
     montre.style.top = `${depart.top + depart.height / 2 - 24}px`
     document.body.append(montre)
 
-    afficherMessage('La montre tremble dans ta poche...')
+    afficherMessage(T.montreTremble)
 
     return gsap
       .timeline({
@@ -125,7 +135,7 @@ export function horloge(terminer) {
           room.inert = false
           animation = null
           carreDeverrouille = true
-          afficherMessage('Un cliquetis. Le carré du mur se déverrouille.')
+          afficherMessage(T.carreOuvert)
           ouvrirMecanisme()
         },
       })
@@ -236,7 +246,7 @@ export function horloge(terminer) {
     panneau.innerHTML = `
       <button data-action="fermer" aria-label="Fermer" class="absolute top-[4%] right-[3%] cursor-pointer p-[0.6cqw] text-[2cqw] leading-none text-amber-100/50 hover:text-amber-50">×</button>
       <div class="flex h-full flex-col items-center justify-center gap-[2.2cqw]">
-        <p class="text-[1cqw] tracking-[0.45em] text-amber-100/45 uppercase">Le carré s'ouvre sur un cadran</p>
+        <p class="text-[1cqw] tracking-[0.45em] text-amber-100/45 uppercase">${T.panneauTitre}</p>
         <div data-horloge class="relative h-[58%] aspect-[520/570]">
           <img src="img/horloge_cadran.webp" alt="" draggable="false"
             class="absolute inset-0 h-full w-full select-none [filter:brightness(1.55)_sepia(0.15)_drop-shadow(0_1.2cqw_1.6cqw_rgb(0_0_0/0.7))]" />
@@ -254,17 +264,17 @@ export function horloge(terminer) {
         <div class="flex items-center gap-[3cqw] text-[1.1cqw] tracking-[0.3em] uppercase">
           <div class="flex items-center gap-[0.9cqw]">
             ${bouton('heure-', '‹', 'Reculer d’une heure')}
-            <span class="w-[7cqw] text-center">Heures</span>
+            <span class="w-[7cqw] text-center">${T.heures}</span>
             ${bouton('heure+', '›', 'Avancer d’une heure')}
           </div>
           <div class="flex items-center gap-[0.9cqw]">
             ${bouton('minute-', '‹', 'Reculer de 5 minutes')}
-            <span class="w-[7cqw] text-center">Minutes</span>
+            <span class="w-[7cqw] text-center">${T.minutes}</span>
             ${bouton('minute+', '›', 'Avancer de 5 minutes')}
           </div>
         </div>
         <button data-action="valider" class="cursor-pointer border border-amber-100/40 px-[2.4cqw] py-[0.8cqw] text-[1.1cqw] tracking-[0.3em] uppercase transition-[letter-spacing,background-color] duration-500 hover:bg-amber-100/10 hover:tracking-[0.4em]">
-          Arrêter le temps
+          ${T.valider}
         </button>
       </div>`
     room.append(panneau)
@@ -300,10 +310,10 @@ export function horloge(terminer) {
           .to(cadran, { scale: 1.04, filter: 'brightness(1.35)', duration: 0.5, ease: 'power2.out' })
           .to(panneau, { opacity: 0, duration: 0.6, delay: 0.3, onComplete: () => panneau.classList.replace('grid', 'hidden') })
           .set(panneau, { opacity: 1 })
-        afficherMessage('Un déclic. À gauche, la lumière frémit.')
+        afficherMessage(T.bonneHeure)
       } else {
         gsap.fromTo(cadran, { rotation: -3 }, { rotation: 0, duration: 0.6, ease: 'elastic.out(1.2, 0.3)' })
-        afficherMessage("Rien ne bouge. Ce n'est pas la bonne heure.")
+        afficherMessage(T.mauvaiseHeure)
       }
     }
 
@@ -327,5 +337,5 @@ export function horloge(terminer) {
     tournerAiguilles(false)
   }
 
-  afficherRooms([murDHorloges, salle], 0, 'La salle des horloges')
+  afficherRooms([murDHorloges, salle], 0, T.lieu)
 }

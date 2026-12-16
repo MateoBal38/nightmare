@@ -1,6 +1,9 @@
 import gsap from 'gsap'
 import { afficherPlein } from '../engine/scenes.js'
 import { precharger } from '../engine/prechargement.js'
+import { TEXTES } from '../textes.js'
+
+const T = TEXTES.avertissement
 
 // Tout premier écran : avertissement photosensible / public averti, pendant que
 // toutes les images, tous les sons et toutes les vidéos se préchargent.
@@ -12,23 +15,18 @@ export function avertissement(terminer) {
 
   ecran.innerHTML = `
     <div class="flex max-w-[62ch] flex-col gap-[3.2vh]">
-      <p class="text-xs tracking-[0.45em] text-[#e9e4dc]/50 uppercase">Avant de dormir</p>
-      <h1 class="font-serif text-[clamp(1.8rem,3.6vw,3.4rem)] leading-tight">Avertissement</h1>
+      <p class="text-xs tracking-[0.45em] text-[#e9e4dc]/50 uppercase">${T.surtitre}</p>
+      <h1 class="font-serif text-[clamp(1.8rem,3.6vw,3.4rem)] leading-tight">${T.titre}</h1>
       <div class="h-px w-16 bg-[#e9e4dc]/40"></div>
+      ${T.paragraphes
+        .map(
+          ({ gras, texte }) => `
       <p class="text-[clamp(0.95rem,1.15vw,1.15rem)] leading-relaxed text-[#e9e4dc]/85">
-        <strong class="font-semibold text-[#e9e4dc]">Photosensibilité.</strong>
-        Ce jeu contient des lumières clignotantes, des flashs et des images soudaines
-        qui peuvent provoquer des crises chez les personnes épileptiques ou photosensibles.
-      </p>
-      <p class="text-[clamp(0.95rem,1.15vw,1.15rem)] leading-relaxed text-[#e9e4dc]/85">
-        <strong class="font-semibold text-[#e9e4dc]">Public averti.</strong>
-        Cauchemars, créatures, apparitions brusques :
-        l'expérience est pensée pour mettre mal à l'aise. Elle est déconseillée aux plus jeunes.
-      </p>
-      <p class="text-[clamp(0.85rem,1vw,1rem)] leading-relaxed text-[#e9e4dc]/55">
-        Le son fait partie de l'expérience : un casque est conseillé.
-        Il se coupe à tout moment avec l'icône en haut à gauche, ou la touche M.
-      </p>
+        <strong class="font-semibold text-[#e9e4dc]">${gras}</strong> ${texte}
+      </p>`,
+        )
+        .join('')}
+      <p class="text-[clamp(0.85rem,1vw,1rem)] leading-relaxed text-[#e9e4dc]/55">${T.son}</p>
 
       <div class="mt-[2vh] flex min-h-[3.2rem] items-center gap-6">
         <div data-chargement class="flex flex-1 items-center gap-4 text-xs tracking-[0.3em] text-[#e9e4dc]/50 uppercase">
@@ -39,7 +37,7 @@ export function avertissement(terminer) {
         </div>
         <button data-entrer hidden
           class="cursor-pointer border border-current px-8 py-3 tracking-widest transition-[letter-spacing] duration-500 hover:tracking-[0.25em]">
-          J'ai compris, entrer
+          ${T.entrer}
         </button>
       </div>
     </div>`

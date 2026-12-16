@@ -1,6 +1,9 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage, placer, reussir } from '../engine/scenes.js'
 import { ambiance, bruitage } from '../engine/son.js'
+import { TEXTES } from '../textes.js'
+
+const T = TEXTES.pylone
 
 // Mécanique : morse. La vidéo du désert (jouée en boucle) fait clignoter le signal,
 // il faut le recopier avec les boutons • et — du boîtier fixé au pylône de gauche.
@@ -23,7 +26,7 @@ export function pylone(terminer) {
     preparer() {
       if (premiereVisite) {
         premiereVisite = false
-        afficherMessage('Au loin, une lumière essaie de dire quelque chose.')
+        afficherMessage(T.arrivee)
       }
     },
   }
@@ -78,15 +81,15 @@ export function pylone(terminer) {
     if (saisie.length < CODE.length) return
 
     if (saisie === CODE) {
-      reussir("R, Ê, V, E. Le courant revient, le désert s'efface.", terminer)
+      reussir(T.sortie, terminer, 'pylone')
     } else {
       saisie = ''
       bruitage('erreur')
       gsap.fromTo('#ecran-morse', { x: -8 }, { x: 0, duration: 0.4, ease: 'elastic.out(1, 0.3)' })
       afficherSaisie()
-      afficherMessage('Signal refusé. Regarde mieux la lumière.')
+      afficherMessage(T.erreur)
     }
   }
 
-  afficherRooms([desert], 0, 'Le désert des pylônes')
+  afficherRooms([desert], 0, T.lieu)
 }

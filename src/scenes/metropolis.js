@@ -1,15 +1,11 @@
 import gsap from 'gsap'
-import { afficherMessage, afficherRooms, reussir } from '../engine/scenes.js'
+import { afficherMessage, afficherRooms, fermerMessage, reussir } from '../engine/scenes.js'
 import { ambiance, bruitage } from '../engine/son.js'
+import { TEXTES } from '../textes.js'
 
-const QUESTION = "Mot... Homme enterré ?"
+const T = TEXTES.metropolis
 const MOTS = ['Ombre', 'Présence', 'Flou', 'Murmure', 'Silence', 'Reflet', 'Écho', 'Cendre', 'Cauchemar', 'Oubli']
 const BON_ETAGE = 6
-const TEXTE_ARRIVEE = 'Cet endroit me terrifie… Je devrais aller voir cette lumière qui clignote.'
-const TEXTE_PAPIER = 'On dirait une bombe de peinture noire...'
-const texteArbre = mot => `« ${mot}. »`
-const TEXTE_PANNEAU = 'Cette chose me fixe sans bouger...'
-const INDICE = '« Retourne dans la rue. Regarde de plus près le panneau P et compte. »'
 
 // Étage, centre (x, y) et largeur en pixels sur elevator_buttons.webp (2560 × 1440).
 const ETAGES = [
@@ -52,6 +48,7 @@ export function metropolis(terminer) {
   ambiance('metropolis')
   const mot = tirerMot()
   let passageLibre = false
+  let boutonsVus = false
   // Conserver la position du faisceau entre les vues.
   let x = 50
   let y = 25
@@ -98,7 +95,7 @@ export function metropolis(terminer) {
       room.append(halo)
       if (premiereVisite) {
         premiereVisite = false
-        afficherMessage(TEXTE_ARRIVEE)
+        afficherMessage(T.arrivee)
       }
     },
     fleches: { gauche: () => afficherRooms([parking]) },
@@ -122,7 +119,7 @@ export function metropolis(terminer) {
     zones: [{
       nom: 'Ombre au pied de l’arbre',
       x: 65, y: 77, largeur: 5.5, hauteur: 16,
-      action: () => afficherMessage(texteArbre(mot)),
+      action: () => afficherMessage(T.arbre(mot)),
     }],
     preparer: ajouterObscurite,
     fleches: { droite: retourRue },
@@ -145,7 +142,7 @@ export function metropolis(terminer) {
     fermer.addEventListener('click', () => dialogue.close())
     dialogue.addEventListener('close', () => {
       dialogue.remove()
-      afficherMessage(TEXTE_PAPIER)
+      afficherMessage(T.papier)
     })
     dialogue.append(papier, fermer)
     event.currentTarget.parentElement.append(dialogue)
@@ -164,7 +161,7 @@ export function metropolis(terminer) {
       {
         nom: 'Silhouette au loin',
         x: 71.2, y: 58, largeur: 3.8, hauteur: 6.5,
-        action: () => afficherMessage(TEXTE_PANNEAU),
+        action: () => afficherMessage(T.silhouette),
       },
     ],
     preparer: ajouterObscurite,
@@ -192,12 +189,14 @@ export function metropolis(terminer) {
     dialogue.innerHTML = `
       <label for="reponse-monstre" class="block font-serif"></label>
       <div class="mt-[0.6cqw] flex justify-center gap-[0.6cqw]">
-        <input id="reponse-monstre" autocomplete="off" placeholder="Ta réponse…"
+        <input id="reponse-monstre" autocomplete="off"
           class="w-[24cqw] border-b border-white/50 px-2 py-1">
-        <button class="cursor-pointer border border-white/40 px-3 hover:bg-white/15">Répondre</button>
+        <button class="cursor-pointer border border-white/40 px-3 hover:bg-white/15"></button>
       </div>`
-    dialogue.querySelector('label').textContent = QUESTION
+    dialogue.querySelector('label').textContent = T.question
+    dialogue.querySelector('button').textContent = T.repondre
     const champ = dialogue.querySelector('input')
+    champ.placeholder = T.placeholder
     // La torche révèle la créature, le dialogue reste toujours lisible.
     room.querySelector('.obscurite-metropolis').before(monstre)
     room.append(dialogue)
@@ -224,6 +223,7 @@ export function metropolis(terminer) {
         monstre.remove()
         passageLibre = true
         room.inert = false
+        afficherMessage(T.creatureDissoute)
       }
     })
     return () => evaporation?.cancel()
@@ -270,16 +270,20 @@ export function metropolis(terminer) {
     visage.className = 'absolute h-full'
     grosPlan.append(visage)
     room.append(grosPlan)
+    if (!boutonsVus) {
+      boutonsVus = true
+      afficherMessage(T.boutons)
+    }
 
     let attaque
     let evaporation
     function choisirEtage(etage) {
       if (room.inert) return
       room.inert = true
-      document.querySelector('#message')?.remove()
+      fermerMessage()
       if (etage === BON_ETAGE) {
         evaporation = dissoudre(creature)
-        reussir("Ce lieu obscur s'efface.", terminer)
+        reussir(T.sortie, terminer, 'metropolis')
         return
       }
 
@@ -287,7 +291,7 @@ export function metropolis(terminer) {
       attaque = gsap.timeline({
         onComplete() {
           room.inert = false
-          afficherMessage(INDICE)
+          afficherMessage(T.mauvaisEtage)
         },
       })
       // La tête se redresse, fixe le joueur, puis le visage surgit.
@@ -329,5 +333,5 @@ export function metropolis(terminer) {
     fleches: { gauche: () => afficherRooms([ascenseur]) },
   }
 
-  afficherRooms([rue], 0, 'Metropolis')
+  afficherRooms([rue], 0, T.lieu)
 }

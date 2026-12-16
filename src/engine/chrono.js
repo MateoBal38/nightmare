@@ -1,13 +1,15 @@
-// Chronomètre de la partie : démarre au clic sur "S'endormir", s'arrête à la fin.
+// Chronomètre de la partie : démarre au clic sur "S'endormir" (ou "Reprendre"), s'arrête à la fin.
 // Il ne compte pas le temps passé hors de l'onglet (joueur parti ailleurs).
 
 let debut = null // moment du dernier départ (performance.now), null si arrêté
 let cumul = 0 // temps déjà compté avant ce départ, en ms
 let enPause = false
 
-export function demarrerChrono() {
-  cumul = 0
+// Démarre le chrono à 0, ou à "dejaEcoule" ms pour une partie reprise après un rechargement
+export function demarrerChrono(dejaEcoule = 0) {
+  cumul = dejaEcoule
   debut = performance.now()
+  enPause = false
 }
 
 export function arreterChrono() {
