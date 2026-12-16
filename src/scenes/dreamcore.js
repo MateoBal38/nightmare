@@ -2,7 +2,6 @@ import gsap from 'gsap'
 import { afficherRooms, afficherMessage } from '../engine/scenes.js'
 import { ajouterItem, dessinerItem, possedeItem } from '../engine/inventory.js'
 
-const ORDRE = ['bleu', 'rouge', 'jaune', 'vert']
 const TEXTE_ARRIVEE = "C'est étrange... J'ai l'impression d'être déjà venu ici..."
 const BALLONS = [
   { nom: 'jaune', image: 'yellow', x: 39, y: 21, couleur: '#ffce32' },
@@ -11,10 +10,41 @@ const BALLONS = [
   { nom: 'bleu', image: 'blue', x: 61.5, y: 12, couleur: '#165add' },
 ]
 
+function permutations(indices) {
+  if (!indices.length) return ['']
+  return indices.flatMap(i =>
+    permutations(indices.filter(j => j !== i)).map(suite => i + suite),
+  )
+}
+
+const codes = permutations(BALLONS.map((_, i) => i))
+let historique = []
+function tirerOrdre() {
+  const cle = 'dreamcore-codes'
+  try {
+    const sauvegarde = JSON.parse(localStorage.getItem(cle))
+    if (Array.isArray(sauvegarde)) historique = sauvegarde.filter(code => codes.includes(code))
+  } catch { /* Historique en mémoire si le stockage est indisponible. */ }
+
+  let choix = codes.filter(code => !historique.includes(code))
+  if (!choix.length) {
+    choix = codes.filter(code => code !== historique.at(-1))
+    historique = []
+  }
+  const code = choix[Math.floor(Math.random() * choix.length)]
+  historique.push(code)
+  try {
+    localStorage.setItem(cle, JSON.stringify(historique))
+  } catch { /* La partie peut continuer en mémoire. */ }
+  return [...code].map(i => BALLONS[i])
+}
+
 export function dreamcore(terminer) {
+  const ordre = tirerOrdre()
   let etape = 0
   let premiereVisite = true
   let mannequinAuSol = false
+  let mannequinOuvert = false
 
   const dehors = {
     nom: 'Dreamcore - Dehors',
@@ -37,7 +67,7 @@ export function dreamcore(terminer) {
         bouton.style.top = ballon.y + '%'
         // Exclure les marges transparentes du PNG de la zone cliquable.
         bouton.style.clipPath = 'ellipse(27% 32% at 50% 50%)'
-        bouton.hidden = ORDRE.indexOf(ballon.nom) < etape
+        bouton.hidden = ordre.indexOf(ballon) < etape
         const image = document.createElement('img')
         image.src = 'img/dreamcore/' + ballon.image + '.png'
         image.alt = 'Ballon ' + ballon.nom
@@ -52,9 +82,9 @@ export function dreamcore(terminer) {
       function eclater(bouton, ballon) {
         if (room.inert || bouton.hidden) return
         document.querySelector('#message')?.remove()
-        const correct = ballon.nom === ORDRE[etape]
+        const correct = ballon === ordre[etape]
         etape = correct ? etape + 1 : 0
-        room.inert = !correct || etape === ORDRE.length
+        room.inert = !correct || etape === ordre.length
         bouton.hidden = true
         explosion(room, ballon)
 
@@ -66,7 +96,7 @@ export function dreamcore(terminer) {
               onComplete: () => { room.inert = false },
             })
           })
-        } else if (etape === ORDRE.length) {
+        } else if (etape === ordre.length) {
           gsap.delayedCall(1.45, terminer)
         }
       }
@@ -83,6 +113,60 @@ export function dreamcore(terminer) {
     image: 'img/dreamcore/inside.jpg',
     fleches: { gauche: () => afficherRooms([dehors]) },
     preparer(room) {
+      function montrerCode() {
+        const ouvert = document.createElement('div')
+        ouvert.className = 'pointer-events-none absolute left-[21.4%] top-[62%] h-[45%] w-[62%]'
+        const image = document.createElement('img')
+        image.src = 'img/dreamcore/pendu_ouvert.png'
+        image.alt = 'Mannequin ouvert. De gauche à droite : ' + ordre.map(b => b.nom).join(', ')
+        image.className = 'h-full w-full drop-shadow-lg'
+        ouvert.append(image)
+        const pastilles = document.createElement('div')
+        pastilles.className = 'absolute left-[57.5%] top-[52%] flex -translate-x-1/2 -translate-y-1/2 gap-[0.55cqw]'
+        for (const ballon of ordre) {
+          const point = document.createElement('span')
+          point.className = 'size-[1.9cqw] rounded-full shadow-inner'
+          point.style.backgroundColor = ballon.couleur
+          pastilles.append(point)
+        }
+        ouvert.append(pastilles)
+        room.append(ouvert)
+      }
+      if (mannequinOuvert) {
+        montrerCode()
+        return
+      }
+
+      let fondu
+      function permettreOuverture() {
+        const zone = document.createElement('button')
+        zone.className = 'absolute left-[29%] top-[76%] h-[18%] w-[45%] cursor-pointer'
+        zone.setAttribute('aria-label', 'Ouvrir le mannequin en mousse')
+        room.append(zone)
+        zone.addEventListener('click', () => {
+          if (!possedeItem('couteau') || fondu) return
+          room.inert = true
+          document.querySelector('#message')?.remove()
+          const noir = document.createElement('div')
+          noir.className = 'fixed inset-0 z-50 bg-black opacity-0'
+          room.append(noir)
+          fondu = gsap.timeline({
+            onComplete() {
+              noir.remove()
+              room.inert = false
+            },
+          })
+          fondu.to(noir, { opacity: 1, duration: 0.55 })
+            .call(() => {
+              mannequinOuvert = true
+              zone.remove()
+              mannequin.remove()
+              montrerCode()
+            })
+            .to(noir, { opacity: 0, delay: 0.5, duration: 0.65 })
+        })
+      }
+      const nettoyer = () => fondu?.kill()
       // Le PNG est déjà aligné sur le décor de 2560 × 1440.
       const mannequin = document.createElement('img')
       mannequin.src = 'img/dreamcore/pendu.png'
@@ -98,7 +182,8 @@ export function dreamcore(terminer) {
       }
       if (mannequinAuSol) {
         poser()
-        return
+        permettreOuverture()
+        return nettoyer
       }
       if (!possedeItem('couteau')) return
 
@@ -111,15 +196,20 @@ export function dreamcore(terminer) {
         mannequinAuSol = true
         zone.remove()
         poser()
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-        mannequin.animate([
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          permettreOuverture()
+          return
+        }
+        const chute = mannequin.animate([
           { transform: 'none', easing: 'ease-in' },
           { transform: 'translateY(8%) rotate(4deg)', offset: 0.26, easing: 'ease-in' },
           { transform: auSol, offset: 0.82, easing: 'ease-out' },
           { transform: 'translateY(8%) rotate(87deg) scaleX(0.7)', offset: 0.9 },
           { transform: auSol },
         ], 1000)
+        chute.onfinish = permettreOuverture
       })
+      return nettoyer
     },
     zones: [{
       nom: 'Couloir vers la cuisine', x: 76, y: 3, largeur: 8.5, hauteur: 50,
