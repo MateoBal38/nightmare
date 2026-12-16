@@ -37,6 +37,7 @@ export const AMBIANCES = {
 // duree  : coupe le son (en fondu) après ce nombre de secondes
 // unique : une nouvelle lecture coupe la précédente au lieu de s'y superposer
 export const BRUITAGES = {
+  grognement: { son: 'monster_growl', volume: 0.5 },
   clic: { son: 'bouton-court', volume: 0.6 },
   'clic-long': { son: 'bouton-long', volume: 0.6 },
   'ecran-allume': { son: 'bouton-court', volume: 0.35 },

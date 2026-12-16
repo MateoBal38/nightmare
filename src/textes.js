@@ -99,7 +99,13 @@ export const TEXTES = typographier({
 
   bureau: {
     lieu: { titre: 'Le poste de surveillance', perte: "Ici, ce sont eux qui regardent. Plus toi." },
-    arrivee: 'Plus aucun signal. Seul le terminal est encore allumé.',
+    arrivee: 'Tout est éteint. Où est le local électrique ?',
+    oeil: 'Il me surveille… Et si je le filmais à mon tour ?',
+    boutonBloque: "Il m’empêche d’appuyer sur le bouton…",
+    cameraApparue: "Qui a posé cette caméra là… ?",
+    camera: 'Une caméra. Il me faut un point de vue en hauteur.',
+    installation: 'La caméra filme le local électrique. L’œil a disparu.',
+    courant: 'Les écrans du poste de surveillance viennent de se rallumer.',
     codeTrouve: 'Sur le mur de gauche, quelque chose clignote.',
     boitierEteint: 'Un boîtier éteint. Il attend un mot que tu ne connais pas encore.',
     boitierTitre: 'Boîtier à code',
