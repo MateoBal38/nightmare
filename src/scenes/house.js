@@ -1,5 +1,6 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage, reussir } from '../engine/scenes.js'
+import { ambiance } from '../engine/son.js'
 
 // Mécanique : un poème dehors (room 1) donne l'ordre des objets à toucher dedans (room 2).
 // Solution : miroir, escalier, chaise, porte du fond.
@@ -15,6 +16,7 @@ const REACTIONS = {
 }
 
 export function house(terminer) {
+  ambiance({ generale: 0.5 }) // maison liminale, trop calme
   let etape = 0
 
   const dehors = {

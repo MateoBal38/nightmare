@@ -1,5 +1,6 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage, placer, reussir } from '../engine/scenes.js'
+import { ambiance, jouerSon, prechargerSons } from '../engine/son.js'
 
 // Mécanique : morse. La vidéo du désert (jouée en boucle) fait clignoter le signal,
 // il faut le recopier avec les boutons • et — du boîtier fixé au pylône de gauche.
@@ -7,12 +8,15 @@ import { afficherRooms, afficherMessage, placer, reussir } from '../engine/scene
 const CODE = '.-.....-.'
 
 export function pylone(terminer) {
+  // Nuit dans le désert, bourdonnement et grésillement des lampadaires
+  ambiance({ foret: 0.5, bourdonnement: 0.15, neon: 0.25 })
+  prechargerSons('bouton-court', 'bouton-long', 'gresillement')
   let saisie = ''
   let premiereVisite = true
 
   const desert = {
     nom: 'Pylône - Le désert',
-    video: 'img/pylone.mp4',
+    video: 'video/pylone.mp4',
     zones: [
       // Le boîtier sur le pylône de gauche
       { nom: 'Boîtier', x: 19, y: 63, largeur: 6.5, hauteur: 11, action: () => afficherRooms([boitier]) },
@@ -69,6 +73,7 @@ export function pylone(terminer) {
     bouton.after(halo)
     gsap.to(halo, { opacity: 0, duration: 0.35, onComplete: () => halo.remove() })
 
+    jouerSon(signe === '.' ? 'bouton-court' : 'bouton-long')
     saisie += signe
     afficherSaisie()
     if (saisie.length < CODE.length) return
@@ -77,6 +82,7 @@ export function pylone(terminer) {
       reussir("R, Ê, V, E. Le courant revient, le désert s'efface.", terminer)
     } else {
       saisie = ''
+      jouerSon('gresillement', 0.7)
       gsap.fromTo('#ecran-morse', { x: -8 }, { x: 0, duration: 0.4, ease: 'elastic.out(1, 0.3)' })
       afficherSaisie()
       afficherMessage('Signal refusé. Regarde mieux la lumière.')

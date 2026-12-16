@@ -1,5 +1,6 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage, placer, reussir } from '../engine/scenes.js'
+import { ambiance, jouerSon } from '../engine/son.js'
 
 // Mécanique : les 8 écrans du mur sont en NO SIGNAL. Le joueur fouille le terminal
 // (ls, cd, cat) ; chaque bonne étape rallume un écran. Au bout du chemin, mdp.txt
@@ -60,40 +61,59 @@ const LARGEUR_IMAGE = 2560
 const HAUTEUR_IMAGE = 1440
 
 // Les 4 coins de chaque écran en pixels : haut-gauche, haut-droite, bas-droite, bas-gauche.
-// Les écrans des bords sont un peu de biais, d'où des coins qui ne sont pas alignés.
+// Les écrans des bords sont tournés vers le bureau : ils sont vus en perspective,
+// d'où des coins qui ne sont pas alignés (mesurés là où commence la neige de l'image).
 const ECRANS = [
-  [[446, 138], [838, 163], [838, 400], [445, 377]],
+  [[447, 136], [835, 180], [838, 404], [443, 377]],
   [[858, 177], [1272, 177], [1272, 400], [858, 400]],
   [[1290, 177], [1703, 177], [1703, 400], [1290, 400]],
-  [[1722, 168], [2119, 117], [2117, 377], [1722, 398]],
-  [[446, 406], [838, 421], [838, 650], [445, 655]],
+  [[1724, 179], [2115, 130], [2116, 375], [1720, 402]],
+  [[445, 408], [836, 428], [837, 654], [446, 657]],
   [[858, 422], [1272, 422], [1272, 649], [858, 649]],
   [[1290, 422], [1703, 422], [1703, 650], [1290, 650]],
-  [[1724, 430], [2117, 407], [2117, 652], [1724, 650]],
+  [[1724, 428], [2115, 405], [2114, 656], [1723, 654]],
 ]
 
 // Écran vert du terminal et boîtier électrique du mur de gauche, en % de la room
 const TERMINAL = { x: 41.3, y: 48.6, largeur: 17.5, hauteur: 16.9 }
 const BOITIER = { x: 9, y: 37.3, largeur: 3.3, hauteur: 6.1 }
 
-// Transforme 4 coins en pixels en une position en % + un clip-path qui suit la forme de l'écran
-function zoneEcran(coins) {
-  const xs = coins.map(([x]) => x)
-  const ys = coins.map(([, y]) => y)
-  const gauche = Math.min(...xs)
-  const haut = Math.min(...ys)
-  const largeur = Math.max(...xs) - gauche
-  const hauteur = Math.max(...ys) - haut
-  const points = coins
-    .map(([x, y]) => `${((x - gauche) / largeur) * 100}% ${((y - haut) / hauteur) * 100}%`)
-    .join(', ')
+// Taille "à plat" d'un écran : la moyenne de ses côtés opposés
+function tailleEcran([hg, hd, bd, bg]) {
+  const distance = ([x1, y1], [x2, y2]) => Math.hypot(x2 - x1, y2 - y1)
   return {
-    x: (gauche / LARGEUR_IMAGE) * 100,
-    y: (haut / HAUTEUR_IMAGE) * 100,
-    largeur: (largeur / LARGEUR_IMAGE) * 100,
-    hauteur: (hauteur / HAUTEUR_IMAGE) * 100,
-    clip: `polygon(${points})`,
+    largeur: (distance(hg, hd) + distance(bg, bd)) / 2,
+    hauteur: (distance(hg, bg) + distance(hd, bd)) / 2,
   }
+}
+
+// Perspective : calcule la transformation CSS (matrix3d) qui envoie un rectangle
+// largeur × hauteur sur les 4 coins de l'écran. C'est une homographie : on résout
+// le système de 8 équations (2 par coin) par la méthode de Gauss.
+function perspective(coins, largeur, hauteur) {
+  const depart = [[0, 0], [largeur, 0], [largeur, hauteur], [0, hauteur]]
+  const lignes = []
+  depart.forEach(([x, y], i) => {
+    const [u, v] = coins[i]
+    lignes.push([x, y, 1, 0, 0, 0, -u * x, -u * y, u])
+    lignes.push([0, 0, 0, x, y, 1, -v * x, -v * y, v])
+  })
+  for (let col = 0; col < 8; col++) {
+    // Pivot : la ligne avec la plus grande valeur dans cette colonne
+    let pivot = col
+    for (let l = col + 1; l < 8; l++) {
+      if (Math.abs(lignes[l][col]) > Math.abs(lignes[pivot][col])) pivot = l
+    }
+    ;[lignes[col], lignes[pivot]] = [lignes[pivot], lignes[col]]
+    for (let l = 0; l < 8; l++) {
+      if (l === col) continue
+      const facteur = lignes[l][col] / lignes[col][col]
+      for (let c = col; c < 9; c++) lignes[l][c] -= facteur * lignes[col][c]
+    }
+  }
+  const [a, b, c, d, e, f, g, h] = lignes.map((ligne, i) => ligne[8] / ligne[i])
+  // matrix3d se lit colonne par colonne
+  return `matrix3d(${[a, d, 0, g, b, e, 0, h, 0, 0, 1, 0, c, f, 0, 1].join(', ')})`
 }
 
 // ---------------------------------------------------------------------------
@@ -101,6 +121,7 @@ function zoneEcran(coins) {
 // ---------------------------------------------------------------------------
 
 export function bureau(terminer) {
+  ambiance({ bourdonnement: 0.35 }) // néons du poste de surveillance
   let dossier = DOSSIER_DEPART // dossier courant du terminal
   let avancement = 0 // nombre d'étapes de ETAPES validées
   let lignes = [] // tout ce qui est affiché dans le terminal
@@ -123,7 +144,18 @@ export function bureau(terminer) {
       { nom: 'Boîtier', ...BOITIER, action: ouvrirClavier },
     ],
     preparer(room) {
-      ecrans = ECRANS.map((coins) => creerEcran(room, zoneEcran(coins)))
+      // Calque à la taille de l'image (en pixels de bureaux.png), réduit à la taille de la room :
+      // les coins des écrans restent ainsi justes quelle que soit la taille de la fenêtre.
+      const calque = document.createElement('div')
+      calque.className = 'pointer-events-none absolute top-0 left-0 origin-top-left'
+      calque.style.width = `${LARGEUR_IMAGE}px`
+      calque.style.height = `${HAUTEUR_IMAGE}px`
+      room.append(calque)
+      const redimensionner = new ResizeObserver(() => {
+        calque.style.transform = `scale(${room.clientWidth / LARGEUR_IMAGE})`
+      })
+      redimensionner.observe(room)
+      ecrans = ECRANS.map((coins) => creerEcran(calque, coins))
       creerMiniTerminal(room)
       creerFenetreTerminal(room)
       creerClavier(room)
@@ -136,18 +168,23 @@ export function bureau(terminer) {
       return () => {
         document.removeEventListener('keydown', echap)
         document.removeEventListener('pointerdown', clicAcote)
+        redimensionner.disconnect()
       }
     },
   }
 
   // --- Écrans du mur ------------------------------------------------------
 
-  // Un écran = un cadre découpé à la forme de l'écran, avec le brouillage NO SIGNAL
-  // et un voile blanc pour le flash. On cache le brouillage pour voir l'image du PNG.
-  function creerEcran(room, zone) {
-    const cadre = placer(document.createElement('div'), zone)
-    cadre.className = 'pointer-events-none overflow-hidden'
-    cadre.style.clipPath = zone.clip
+  // Un écran = un rectangle déformé en perspective sur les 4 coins de l'écran, avec le
+  // brouillage NO SIGNAL et un voile blanc pour le flash. On cache le brouillage pour voir l'image du PNG.
+  function creerEcran(calque, coins) {
+    const { largeur, hauteur } = tailleEcran(coins)
+    const cadre = document.createElement('div')
+    cadre.className = 'absolute top-0 left-0 origin-top-left overflow-hidden'
+    cadre.style.width = `${largeur}px`
+    cadre.style.height = `${hauteur}px`
+    cadre.style.fontSize = '38px' // taille du texte NO SIGNAL, en pixels de l'image
+    cadre.style.transform = perspective(coins, largeur, hauteur)
 
     const brouillage = document.createElement('div')
     brouillage.className = 'no-signal absolute inset-0'
@@ -157,7 +194,7 @@ export function bureau(terminer) {
     flash.className = 'absolute inset-0 bg-white opacity-0'
 
     cadre.append(brouillage, flash)
-    room.append(cadre)
+    calque.append(cadre)
     return { brouillage, flash, allume: false }
   }
 
@@ -166,6 +203,7 @@ export function bureau(terminer) {
     const ecran = ecrans[numero - 1]
     if (!ecran || ecran.allume === allume) return
     ecran.allume = allume
+    jouerSon('bouton-court', 0.5) // déclic de l'écran
     gsap.fromTo(ecran.flash, { opacity: 0.9 }, { opacity: 0, duration: 0.35, ease: 'power2.out' })
     gsap.to(ecran.brouillage, { opacity: allume ? 0 : 1, duration: 0.1 })
   }
@@ -444,6 +482,7 @@ export function bureau(terminer) {
 
   // Mauvais code : le boîtier tremble et passe au rouge, puis le champ se vide
   function refuser(boitier, code) {
+    jouerSon('gresillement', 0.6)
     gsap
       .timeline({ onComplete: () => (code.value = '') })
       .set(boitier, { borderColor: '#ef4444', color: '#ef4444' })

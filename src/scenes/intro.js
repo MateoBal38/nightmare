@@ -1,7 +1,11 @@
 import { afficherEcran, cacherScene } from '../engine/scenes.js'
-import { FILTRE_BLEU, jouerZoomCrane } from '../engine/video.js'
+import { FILTRE_BLEU, jouerVideo } from '../engine/video.js'
+import { ambiance } from '../engine/son.js'
 
 export function intro(terminer) {
+  // Ambiance rêveuse et un peu étrange (elle démarre au premier clic du joueur)
+  ambiance({ generale: 0.5 })
+
   // Fond : le dormeur, en bleu froid
   const dormeur = document.createElement('img')
   dormeur.src = 'img/chambre.jpg'
@@ -21,7 +25,11 @@ export function intro(terminer) {
 
   function commencer() {
     passerEnPleinEcran()
-    cacherScene(() => jouerZoomCrane({}, terminer))
+    ambiance({}) // la vidéo a son propre son
+    // Vidéo d'introduction, jouée une seule fois au début de la partie
+    cacherScene(() =>
+      jouerVideo({ src: 'video/intro.mp4', texte: 'Introduction', couleur: '#020617' }, terminer),
+    )
   }
 }
 
