@@ -1,7 +1,8 @@
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { afficherPlein } from '../engine/scenes.js'
-import { ambiance, jouerSon, prechargerSons, volumeAmbiance } from '../engine/son.js'
+import { AMBIANCES, ambiance, volumeAmbiance } from '../engine/son.js'
+import { arreterChrono, formaterTempsLong } from '../engine/chrono.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -24,6 +25,8 @@ const FENETRE_REVE = { x: 1947, y: 860 }
 const FENETRE_NORMALE = { x: 1955, y: 855 }
 
 export function fin() {
+  // Les énigmes sont finies : on arrête le chrono (0 si on arrive ici par le menu 🐞)
+  const duree = arreterChrono()
   // Page qui défile, et dedans une scène collée en haut de l'écran pendant le défilement
   const page = document.createElement('div')
   page.className = 'fixed inset-0 overflow-y-auto overflow-x-hidden outline-none [scrollbar-width:none]'
@@ -140,7 +143,11 @@ export function fin() {
     <button data-rejouer class="mt-[2vh] cursor-pointer border border-current px-8 py-3 text-[clamp(1rem,1.4vw,1.5rem)] tracking-widest transition-[letter-spacing] duration-500 hover:tracking-[0.25em]">
       Se rendormir
     </button>
+    <p data-duree class="font-mono text-sm tracking-wider opacity-80"></p>
     <p class="text-sm opacity-70">Merci d'avoir joué à Nightmare.</p>`
+  const temps = ecranFin.querySelector('[data-duree]')
+  if (duree > 0) temps.textContent = `Réveillé en ${formaterTempsLong(duree)}`
+  else temps.remove()
   ecranFin.querySelector('[data-rejouer]').addEventListener('click', () => location.reload())
 
   // Voile noir pour les fondus d'entrée
@@ -151,17 +158,14 @@ export function fin() {
   piste.append(scene)
   page.append(piste)
 
-  // Son : la nuit pendant le cauchemar, la musique monte avec le rêve et redescend au réveil
-  ambiance({ nuit: 0.5, neige: 0 })
-  prechargerSons('yay')
-  let yayJoue = false
+  // Son : la nuit pendant le cauchemar, l'ambiance rêveuse monte avec le volet
+  // et redescend doucement au réveil
+  ambiance('fin')
+  const NUIT = AMBIANCES.fin.nuit
   function majSon(temps) {
     const entre = (a, b) => Math.min(1, Math.max(0, (temps - a) / (b - a)))
-    volumeAmbiance('nuit', 0.5 * (1 - entre(2.5, 4.5)))
-    volumeAmbiance('neige', 0.7 * entre(2.8, 4.5) * (1 - 0.6 * entre(7, 9)))
-    // Les enfants crient de joie une fois l'écran de fin atteint (et à nouveau si on y revient)
-    if (temps > 9.3 && !yayJoue) jouerSon('yay', 0.8)
-    yayJoue = temps > 8.5 && (yayJoue || temps > 9.3)
+    volumeAmbiance('nuit', NUIT * (1 - entre(2.5, 4.5)))
+    volumeAmbiance('generale', 0.6 * entre(2.8, 4.5) * (1 - 0.5 * entre(7, 9)))
   }
 
   afficherPlein(page, () => {

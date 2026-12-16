@@ -22,3 +22,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Originaux des images et vidéos (déjà dans l'historique git, versions compressées dans public/)
+sources/img
+sources/video

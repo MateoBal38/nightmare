@@ -1,6 +1,6 @@
 import gsap from 'gsap'
 import { afficherMessage, afficherRooms, reussir } from '../engine/scenes.js'
-import { ambiance, jouerSon } from '../engine/son.js'
+import { ambiance, bruitage } from '../engine/son.js'
 
 const QUESTION = "Mot... Homme enterré ?"
 const MOTS = ['Ombre', 'Présence', 'Flou', 'Murmure', 'Silence', 'Reflet', 'Écho', 'Cendre', 'Cauchemar', 'Oubli']
@@ -11,7 +11,7 @@ const texteArbre = mot => `« ${mot}. »`
 const TEXTE_PANNEAU = 'Cette chose me fixe sans bouger...'
 const INDICE = '« Retourne dans la rue. Regarde de plus près le panneau P et compte. »'
 
-// Étage, centre (x, y) et largeur en pixels sur elevator_buttons.png (2560 × 1440).
+// Étage, centre (x, y) et largeur en pixels sur elevator_buttons.webp (2560 × 1440).
 const ETAGES = [
   [24, 1074, 291], [25, 1250, 294], [26, 1412, 304], [27, 1561, 303],
   [20, 1089, 369], [21, 1265, 379], [22, 1425, 396], [23, 1570, 398],
@@ -49,7 +49,7 @@ function tirerMot() {
 
 export function metropolis(terminer) {
   // Vent dans la rue, et des murmures tant que la créature garde l'ascenseur
-  ambiance({ vent: 0.5, murmures: 0.3 })
+  ambiance('metropolis')
   const mot = tirerMot()
   let passageLibre = false
   // Conserver la position du faisceau entre les vues.
@@ -90,7 +90,7 @@ export function metropolis(terminer) {
   const retourRue = () => afficherRooms([rue])
   const rue = {
     nom: 'Metropolis - Rue',
-    image: 'img/metropolis/street.png',
+    image: 'img/metropolis/street.webp',
     preparer(room) {
       ajouterObscurite(room)
       const halo = document.createElement('div')
@@ -118,7 +118,7 @@ export function metropolis(terminer) {
 
   const parking = {
     nom: 'Metropolis - Parking',
-    image: 'img/metropolis/parking.png',
+    image: 'img/metropolis/parking.webp',
     zones: [{
       nom: 'Ombre au pied de l’arbre',
       x: 65, y: 77, largeur: 5.5, hauteur: 16,
@@ -134,7 +134,7 @@ export function metropolis(terminer) {
     dialogue.setAttribute('aria-label', 'Papier trouvé sous le panneau P')
 
     const papier = document.createElement('img')
-    papier.src = 'img/metropolis/paper.png'
+    papier.src = 'img/metropolis/paper.webp'
     papier.alt = 'Une bombe de peinture entourée de points d’interrogation'
     papier.className = 'size-[min(94vw,92dvh)] object-contain'
 
@@ -154,7 +154,7 @@ export function metropolis(terminer) {
 
   const panneau = {
     nom: 'Metropolis - Panneau de parking',
-    image: 'img/metropolis/parking_sign.png',
+    image: 'img/metropolis/parking_sign.webp',
     zones: [
       {
         nom: 'Papier sous le panneau P',
@@ -183,7 +183,7 @@ export function metropolis(terminer) {
     if (passageLibre) return
 
     const monstre = document.createElement('img')
-    monstre.src = 'img/metropolis/monster.png'
+    monstre.src = 'img/metropolis/monster.webp'
     monstre.alt = 'Une créature bloque les portes de l’ascenseur'
     monstre.className = 'pointer-events-none absolute top-0 left-1/2 h-[81%] -translate-x-1/2'
 
@@ -219,7 +219,7 @@ export function metropolis(terminer) {
       dialogue.remove()
       room.inert = true
       evaporation = dissoudre(monstre)
-      ambiance({ vent: 0.5 }) // les murmures s'éteignent avec la créature
+      ambiance('metropolis-libre') // les murmures s'éteignent avec la créature
       evaporation.onfinish = () => {
         monstre.remove()
         passageLibre = true
@@ -231,7 +231,7 @@ export function metropolis(terminer) {
 
   const ascenseur = {
     nom: 'Metropolis - Ascenseur',
-    image: 'img/metropolis/elevator.png',
+    image: 'img/metropolis/elevator.webp',
     preparer: preparerAscenseur,
     fleches: { gauche: retourRue },
     zones: [{
@@ -246,13 +246,13 @@ export function metropolis(terminer) {
 
   function preparerBoutons(room) {
     const corps = document.createElement('img')
-    corps.src = 'img/metropolis/monster_elevator_headless.png'
+    corps.src = 'img/metropolis/monster_elevator_headless.webp'
     corps.alt = 'Une créature encadre le panneau de l’ascenseur'
     corps.className = 'pointer-events-none absolute inset-0 h-full w-full'
 
     // Pose de référence sur le décor 2560 × 1440. La tête pivote sur son centre.
     const tete = document.createElement('img')
-    tete.src = 'img/metropolis/monster_head.png'
+    tete.src = 'img/metropolis/monster_head.webp'
     tete.alt = ''
     tete.className = 'pointer-events-none absolute left-[80.6%] top-[45.3%] w-[25.04%] -translate-x-1/2 -translate-y-1/2'
     tete.style.transform = 'rotate(-124.4deg)'
@@ -265,7 +265,7 @@ export function metropolis(terminer) {
     const grosPlan = document.createElement('div')
     grosPlan.className = 'pointer-events-none absolute inset-0 z-10 grid place-items-center overflow-hidden bg-black invisible'
     const visage = document.createElement('img')
-    visage.src = 'img/metropolis/monster_jumpscare.png'
+    visage.src = 'img/metropolis/monster_jumpscare.webp'
     visage.alt = ''
     visage.className = 'absolute h-full'
     grosPlan.append(visage)
@@ -294,7 +294,7 @@ export function metropolis(terminer) {
       attaque
         .to(tete, { rotation: 0, duration: reduire ? 0 : 0.8, ease: 'power2.inOut' })
         .set(grosPlan, { visibility: 'visible' }, '+=0.3')
-        .call(() => jouerSon('gresillement'))
+        .call(() => bruitage('jumpscare'))
         .fromTo(visage,
           { scale: reduire ? 1.4 : 0.55, xPercent: reduire ? 0 : 72 },
           { scale: reduire ? 1.4 : 1.95, xPercent: 0, duration: 0.16, ease: 'power3.out' })
@@ -324,7 +324,7 @@ export function metropolis(terminer) {
 
   const boutons = {
     nom: 'Metropolis - Boutons de l’ascenseur',
-    image: 'img/metropolis/elevator_buttons.png',
+    image: 'img/metropolis/elevator_buttons.webp',
     preparer: preparerBoutons,
     fleches: { gauche: () => afficherRooms([ascenseur]) },
   }

@@ -8,10 +8,10 @@ import { ambiance } from '../engine/son.js'
 const DUREE = 10
 
 export function chambre(terminer) {
-  ambiance({ nuit: 0.6 })
+  ambiance('chambre')
   const lit = {
     nom: 'Chambre - Paralysie',
-    image: 'img/chambre.jpg',
+    image: 'img/chambre.webp',
     filtre: FILTRE_BLEU,
     preparer(room) {
       const ombre = document.createElement('div')

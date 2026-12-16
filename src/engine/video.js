@@ -1,4 +1,5 @@
 import gsap from 'gsap'
+import { url } from './prechargement.js'
 
 // Filtre bleu froid appliqué à la photo du dormeur
 export const FILTRE_BLEU = 'grayscale(0.9) sepia(1) hue-rotate(175deg) saturate(2) brightness(0.75)'
@@ -39,7 +40,7 @@ export function jouerVideo({ src, debut = 0, fin = 1, texte, couleur }, suite) {
 
   const video = document.createElement('video')
   video.className = 'h-full w-full object-contain'
-  video.src = src
+  video.src = url(src) // copie en mémoire si la vidéo a été préchargée
   video.autoplay = true
   video.playsInline = true
 

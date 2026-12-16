@@ -17,7 +17,7 @@ const DEPART_AMO = { x: 81.5, y: 20.1 }
 const MONTRE = { x: 84, y: 24.9, largeur: 4 }
 
 export function horloge(terminer) {
-  ambiance({ tictac: 0.6 })
+  ambiance('horloge')
   let heure = 12
   let minute = 0
   let porteOuverte = false
@@ -30,7 +30,7 @@ export function horloge(terminer) {
 
   const murDHorloges = {
     nom: "Horloge - Le mur d'horloges",
-    image: 'img/horloge.png',
+    image: 'img/horloge.webp',
     zones: [
       {
         nom: 'Horloge en haut',
@@ -65,7 +65,7 @@ export function horloge(terminer) {
 
   const salle = {
     nom: 'Horloge - La salle',
-    image: 'img/horloge2.png',
+    image: 'img/horloge2.webp',
     zones: [
       { nom: 'Porte de lumière', x: 10.5, y: 46, largeur: 7.5, hauteur: 34, action: sortir },
       { nom: 'Carré du mur', x: 51, y: 53, largeur: 7, hauteur: 13, action: ouvrirMecanisme },
@@ -162,7 +162,7 @@ export function horloge(terminer) {
     }
 
     const amo = document.createElement('img')
-    amo.src = 'img/horloge_amo.png'
+    amo.src = 'img/horloge_amo.webp'
     amo.alt = 'Horloge fondue'
     amo.draggable = false // empêche le glisser-déposer d'image du navigateur
     amo.className = 'absolute cursor-grab touch-none select-none'

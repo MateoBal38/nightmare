@@ -1,6 +1,7 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage } from '../engine/scenes.js'
 import { ajouterItem, dessinerItem, possedeItem } from '../engine/inventory.js'
+import { ambiance, bruitage } from '../engine/son.js'
 
 const TEXTE_ARRIVEE = "C'est étrange... J'ai l'impression d'être déjà venu ici..."
 const BALLONS = [
@@ -40,6 +41,7 @@ function tirerOrdre() {
 }
 
 export function dreamcore(terminer) {
+  ambiance('dreamcore')
   const ordre = tirerOrdre()
   let etape = 0
   let premiereVisite = true
@@ -48,7 +50,7 @@ export function dreamcore(terminer) {
 
   const dehors = {
     nom: 'Dreamcore - Dehors',
-    image: 'img/dreamcore/outside.jpg',
+    image: 'img/dreamcore/outside.webp',
     zones: [{
       nom: 'Maison', x: 38, y: 34, largeur: 26, hauteur: 31,
       action: () => afficherRooms([dedans]),
@@ -70,7 +72,7 @@ export function dreamcore(terminer) {
         bouton.style.clipPath = 'ellipse(27% 32% at 50% 50%)'
         bouton.hidden = ordre.indexOf(ballon) < etape
         const image = document.createElement('img')
-        image.src = 'img/dreamcore/' + ballon.image + '.png'
+        image.src = 'img/dreamcore/' + ballon.image + '.webp'
         image.alt = 'Ballon ' + ballon.nom
         image.draggable = false
         image.className = 'block w-full'
@@ -98,6 +100,7 @@ export function dreamcore(terminer) {
             })
           })
         } else if (etape === ordre.length) {
+          bruitage('victoire') // des enfants applaudissent, quelque part
           gsap.delayedCall(1.45, terminer)
         }
       }
@@ -111,14 +114,14 @@ export function dreamcore(terminer) {
 
   const dedans = {
     nom: 'Dreamcore - Dedans',
-    image: 'img/dreamcore/inside.jpg',
+    image: 'img/dreamcore/inside.webp',
     fleches: { gauche: () => afficherRooms([dehors]) },
     preparer(room) {
       function montrerCode() {
         const ouvert = document.createElement('div')
         ouvert.className = 'pointer-events-none absolute left-[21.4%] top-[62%] h-[45%] w-[62%]'
         const image = document.createElement('img')
-        image.src = 'img/dreamcore/pendu_ouvert.png'
+        image.src = 'img/dreamcore/pendu_ouvert.webp'
         image.alt = 'Mannequin ouvert. De gauche à droite : ' + ordre.map(b => b.nom).join(', ')
         image.className = 'h-full w-full drop-shadow-lg'
         ouvert.append(image)
@@ -170,7 +173,7 @@ export function dreamcore(terminer) {
       const nettoyer = () => fondu?.kill()
       // Le PNG est déjà aligné sur le décor de 2560 × 1440.
       const mannequin = document.createElement('img')
-      mannequin.src = 'img/dreamcore/pendu.png'
+      mannequin.src = 'img/dreamcore/pendu.webp'
       mannequin.alt = 'Mannequin en mousse'
       mannequin.className = 'pointer-events-none absolute inset-0 h-full w-full'
       mannequin.style.transformOrigin = '30% 77%'
@@ -220,7 +223,7 @@ export function dreamcore(terminer) {
 
   const cuisine = {
     nom: 'Dreamcore - Cuisine',
-    image: 'img/dreamcore/kitchen.png',
+    image: 'img/dreamcore/kitchen.webp',
     fleches: { gauche: () => afficherRooms([dedans]) },
     preparer(room) {
       if (possedeItem('couteau')) return

@@ -1,4 +1,5 @@
 import gsap from 'gsap'
+import { url } from './prechargement.js'
 import { ajouterItem, dessinerItem, possedeItem, viderInventaire, ITEMS } from './inventory.js'
 
 // Mettre à true pour voir le contour des zones cliquables par-dessus les vraies images
@@ -150,7 +151,7 @@ export function afficherRooms(rooms, numero = 0, lieu = '') {
 function afficherLieu(lieu) {
   const titre = document.createElement('p')
   titre.className =
-    'pointer-events-none fixed top-[4vh] left-[3vw] z-30 bg-black/65 px-4 py-2 font-serif text-[clamp(1rem,2vw,2rem)] tracking-wider text-white'
+    'pointer-events-none fixed top-[calc(4vh+1.75rem)] left-[3vw] z-30 bg-black/65 px-4 py-2 font-serif text-[clamp(1rem,2vw,2rem)] tracking-wider text-white'
   titre.textContent = lieu
   jeu.append(titre)
   gsap.timeline({ onComplete: () => titre.remove() })
@@ -190,7 +191,7 @@ async function afficherRoom(
   } else {
     fond.alt = ''
   }
-  fond.src = video ?? image
+  fond.src = video ? url(video) : image
   fond.style.objectPosition = cadrage
   fond.style.filter = filtre
 

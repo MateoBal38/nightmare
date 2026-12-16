@@ -1,31 +1,52 @@
 // Sons du jeu : ambiances en boucle (une ou plusieurs à la fois) et bruitages ponctuels.
 // Les fichiers sont dans public/son (les originaux sont dans sources/son).
 //
-//   ambiance({ vent: 0.5, murmures: 0.25 })  joue ces boucles à ces volumes (de 0 à 1),
-//                                            et coupe en fondu toutes les autres
-//   ambiance({})                             coupe toutes les ambiances en fondu
-//   jouerSon('bouton-court')                 joue un bruitage une fois
-//   volumeAmbiance('neige', 0.4)             change le volume d'une boucle déjà lancée
+//   ambiance('bureau')            joue l'ambiance "bureau" de la table AMBIANCES,
+//                                 et coupe en fondu toutes les boucles qui n'en font pas partie
+//   ambiance({ vent: 0.5 })       même chose avec des volumes donnés directement
+//   ambiance({})                  coupe toutes les ambiances en fondu
+//   bruitage('erreur')            joue le bruitage "erreur" de la table BRUITAGES
+//   volumeAmbiance('neige', 0.4)  change le volume d'une boucle déjà lancée
+//   basculerSon()                 coupe ou remet le son (bouton 🔊), mémorisé entre deux parties
 
-// long : fichier lu en continu (streaming) au lieu d'être chargé d'un coup en mémoire
-const SONS = {
-  generale: { long: true },
-  foret: { long: true },
-  vent: {},
-  murmures: {},
-  bourdonnement: {},
-  nuit: {},
-  neon: {},
-  tictac: {},
-  neige: {},
-  'bouton-court': {},
-  'bouton-long': {},
-  gresillement: {},
-  yay: {},
+// ---------------------------------------------------------------------------
+// Réglages : quel son pour quel moment. Pour rééquilibrer, il suffit de modifier ces tables.
+// Volumes de 0 à 1. Les fichiers ont tous été mis au même niveau sonore à la conversion.
+// ---------------------------------------------------------------------------
+
+export const AMBIANCES = {
+  // Écran titre, puis pendant les vidéos d'intro et de transition (qui n'ont pas de son)
+  accueil: { generale: 0.45 },
+  passage: { generale: 0.3 },
+
+  metropolis: { vent: 0.45, murmures: 0.3 },
+  'metropolis-libre': { vent: 0.45 }, // la créature s'est évaporée, les murmures avec elle
+  bureau: { bourdonnement: 0.3, nuit: 0.12 },
+  chambre: { nuit: 0.5, murmures: 0.12 }, // paralysie du sommeil : des voix tout bas
+  horloge: { tictac: 0.55 },
+  pylone: { foret: 0.45, bourdonnement: 0.12, neon: 0.2 },
+  dreamcore: { neige: 0.4 },
+
+  // Fin au scroll : la nuit, puis l'ambiance rêveuse monte avec le défilement (voir fin.js)
+  fin: { nuit: 0.5, generale: 0 },
 }
+
+export const BRUITAGES = {
+  clic: { son: 'bouton-court', volume: 0.6 },
+  'clic-long': { son: 'bouton-long', volume: 0.6 },
+  'ecran-allume': { son: 'bouton-court', volume: 0.35 },
+  erreur: { son: 'gresillement', volume: 0.55 },
+  jumpscare: { son: 'gresillement', volume: 1 },
+  victoire: { son: 'yay', volume: 0.7 },
+}
+
+// Fichiers longs : lus en continu (streaming) au lieu d'être décodés d'un coup en mémoire
+const LONGS = ['generale', 'foret']
 
 // Durée des fondus, en secondes
 const FONDU = 1.5
+
+// ---------------------------------------------------------------------------
 
 const contexte = new AudioContext()
 const general = contexte.createGain()
@@ -36,6 +57,28 @@ for (const evenement of ['pointerdown', 'keydown']) {
   document.addEventListener(evenement, () => contexte.resume(), { capture: true })
 }
 
+// --- Couper / remettre le son -------------------------------------------------
+
+const CLE_MUET = 'nightmare-son-coupe'
+let muet = localStorage.getItem(CLE_MUET) === '1'
+general.gain.value = muet ? 0 : 1
+
+export function sonCoupe() {
+  return muet
+}
+
+export function basculerSon() {
+  muet = !muet
+  localStorage.setItem(CLE_MUET, muet ? '1' : '0')
+  const maintenant = contexte.currentTime
+  general.gain.cancelScheduledValues(maintenant)
+  general.gain.setValueAtTime(general.gain.value, maintenant)
+  general.gain.linearRampToValueAtTime(muet ? 0 : 1, maintenant + 0.3)
+  return muet
+}
+
+// --- Chargement ---------------------------------------------------------------
+
 // Fichiers déjà décodés, pour ne les charger qu'une fois
 const tampons = {}
 function charger(nom) {
@@ -44,6 +87,13 @@ function charger(nom) {
     .then((donnees) => contexte.decodeAudioData(donnees))
   return tampons[nom]
 }
+
+// Décode à l'avance des sons courts, pour qu'ils partent sans délai
+export function prechargerSons(...noms) {
+  noms.forEach(charger)
+}
+
+// --- Ambiances ----------------------------------------------------------------
 
 // Boucles en cours : nom -> { volume (GainNode), arreter() }
 const boucles = new Map()
@@ -61,7 +111,7 @@ function lancerBoucle(nom) {
   volume.connect(general)
   const boucle = { volume, arreter: () => {} }
 
-  if (SONS[nom].long) {
+  if (LONGS.includes(nom)) {
     const lecteur = new Audio(`son/${nom}.mp3`)
     lecteur.loop = true
     contexte.createMediaElementSource(lecteur).connect(volume)
@@ -92,7 +142,9 @@ function lancerBoucle(nom) {
   return boucle
 }
 
-export function ambiance(volumes) {
+export function ambiance(nomOuVolumes) {
+  const volumes = typeof nomOuVolumes === 'string' ? AMBIANCES[nomOuVolumes] : nomOuVolumes
+
   // Coupe en fondu les boucles qui ne sont plus demandées
   for (const [nom, boucle] of boucles) {
     if (nom in volumes) continue
@@ -100,7 +152,7 @@ export function ambiance(volumes) {
     fondu(boucle.volume, 0)
     setTimeout(() => boucle.arreter(), FONDU * 1000 + 100)
   }
-  // Lance les nouvelles, ajuste le volume des autres
+  // Lance les nouvelles ; celles déjà en cours continuent sans coupure, à leur nouveau volume
   for (const [nom, cible] of Object.entries(volumes)) {
     const boucle = boucles.get(nom) ?? lancerBoucle(nom)
     fondu(boucle.volume, cible)
@@ -111,6 +163,8 @@ export function volumeAmbiance(nom, cible, duree = 0.3) {
   const boucle = boucles.get(nom)
   if (boucle) fondu(boucle.volume, cible, duree)
 }
+
+// --- Bruitages ----------------------------------------------------------------
 
 export async function jouerSon(nom, volume = 1) {
   const tampon = await charger(nom)
@@ -123,7 +177,10 @@ export async function jouerSon(nom, volume = 1) {
   source.start()
 }
 
-// Précharge les bruitages courts pour qu'ils partent sans délai au premier clic
-export function prechargerSons(...noms) {
-  noms.forEach(charger)
+export function bruitage(evenement) {
+  const { son, volume } = BRUITAGES[evenement]
+  return jouerSon(son, volume)
 }
+
+// Décode tous les bruitages à l'avance
+prechargerSons(...new Set(Object.values(BRUITAGES).map(({ son }) => son)))

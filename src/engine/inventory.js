@@ -1,11 +1,11 @@
 import gsap from 'gsap'
 
 // Liste de tous les items du jeu.
-// "icone" est un emoji. Pour utiliser une vraie image, ajouter par exemple : image: 'img/cle.png'
+// "icone" est un emoji. Pour utiliser une vraie image, ajouter par exemple : image: 'img/cle.webp'
 export const ITEMS = {
-  couteau: { nom: 'Couteau', image: 'img/dreamcore/knife.png' },
+  couteau: { nom: 'Couteau', image: 'img/dreamcore/knife.webp' },
   cle: { nom: 'Clé rouillée', icone: '🗝️' },
-  montre: { nom: 'Montre à gousset', icone: '⌚', image: 'img/montre.png' },
+  montre: { nom: 'Montre à gousset', icone: '⌚', image: 'img/montre.webp' },
 }
 
 // Comme la progression, les objets restent en mémoire uniquement.

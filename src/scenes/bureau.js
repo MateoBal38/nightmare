@@ -1,6 +1,6 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage, placer, reussir } from '../engine/scenes.js'
-import { ambiance, jouerSon } from '../engine/son.js'
+import { ambiance, bruitage } from '../engine/son.js'
 
 // Mécanique : les 8 écrans du mur sont en NO SIGNAL. Le joueur fouille le terminal
 // (ls, cd, cat) ; chaque bonne étape rallume un écran. Au bout du chemin, mdp.txt
@@ -54,7 +54,7 @@ const ETAPES = [
 const ORDRE_ALLUMAGE = [1, 2, 3, 4, 5, 6, 7, 8]
 
 // ---------------------------------------------------------------------------
-// Positions mesurées sur bureaux.png (2560 × 1440 px, donc pile en 16:9 comme la room)
+// Positions mesurées sur bureaux.webp (2560 × 1440 px, donc pile en 16:9 comme la room)
 // ---------------------------------------------------------------------------
 
 const LARGEUR_IMAGE = 2560
@@ -121,7 +121,7 @@ function perspective(coins, largeur, hauteur) {
 // ---------------------------------------------------------------------------
 
 export function bureau(terminer) {
-  ambiance({ bourdonnement: 0.35 }) // néons du poste de surveillance
+  ambiance('bureau') // néons du poste de surveillance
   let dossier = DOSSIER_DEPART // dossier courant du terminal
   let avancement = 0 // nombre d'étapes de ETAPES validées
   let lignes = [] // tout ce qui est affiché dans le terminal
@@ -138,13 +138,13 @@ export function bureau(terminer) {
 
   const poste = {
     nom: 'Bureau - Poste de surveillance',
-    image: 'img/bureaux.png',
+    image: 'img/bureaux.webp',
     zones: [
       { nom: 'Terminal', ...TERMINAL, action: ouvrirTerminal },
       { nom: 'Boîtier', ...BOITIER, action: ouvrirClavier },
     ],
     preparer(room) {
-      // Calque à la taille de l'image (en pixels de bureaux.png), réduit à la taille de la room :
+      // Calque à la taille de l'image (en pixels de bureaux.webp), réduit à la taille de la room :
       // les coins des écrans restent ainsi justes quelle que soit la taille de la fenêtre.
       const calque = document.createElement('div')
       calque.className = 'pointer-events-none absolute top-0 left-0 origin-top-left'
@@ -203,7 +203,7 @@ export function bureau(terminer) {
     const ecran = ecrans[numero - 1]
     if (!ecran || ecran.allume === allume) return
     ecran.allume = allume
-    jouerSon('bouton-court', 0.5) // déclic de l'écran
+    bruitage('ecran-allume')
     gsap.fromTo(ecran.flash, { opacity: 0.9 }, { opacity: 0, duration: 0.35, ease: 'power2.out' })
     gsap.to(ecran.brouillage, { opacity: allume ? 0 : 1, duration: 0.1 })
   }
@@ -482,7 +482,7 @@ export function bureau(terminer) {
 
   // Mauvais code : le boîtier tremble et passe au rouge, puis le champ se vide
   function refuser(boitier, code) {
-    jouerSon('gresillement', 0.6)
+    bruitage('erreur')
     gsap
       .timeline({ onComplete: () => (code.value = '') })
       .set(boitier, { borderColor: '#ef4444', color: '#ef4444' })
