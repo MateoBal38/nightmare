@@ -35,6 +35,8 @@ export function prologue(terminer) {
   decor.className =
     '@container absolute top-1/2 left-1/2 aspect-video w-[max(100vw,177.78dvh)] -translate-x-1/2 -translate-y-1/2'
   decor.style.transformOrigin = `${enX(FENETRE.x)} ${enY(FENETRE.y)}`
+  // Couche à part pour la carte graphique : le zoom lent ne recalcule pas les filtres à chaque image
+  decor.style.willChange = 'transform'
 
   const volet = calque('volet', FENETRE, 1754, 1047)
   const silhouette = calque('silhouette', FENETRE, 1935, 1102)

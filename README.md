@@ -21,6 +21,16 @@ npm run preview  # tester la version finale
 - `src/engine/` : le moteur (scènes, messages, inventaire, vidéos, son, chrono, sauvegarde)
 - `public/img/`, `public/video/`, `public/son/` : les médias
 
+## Chargement
+
+Tout est chargé pendant l'écran d'avertissement (`src/engine/prechargement.js`), pour qu'aucun décor, son ou vidéo n'arrive en retard :
+
+- les images sont décodées et gardées en mémoire ;
+- chaque vidéo a son lecteur préparé à l'avance (première image décodée) : elle démarre sans temps mort, et n'apparaît qu'une fois réellement lancée ;
+- les sons sont décodés une seule fois à la fin du chargement ; les deux plus longs (`generale`, `foret`) sont lus en continu depuis la mémoire.
+
+Tout ce qui est dans `public/img`, `public/son` et `public/video` est préchargé : un fichier qui ne sert plus doit en sortir (les anciens sont rangés dans `sources/archives/`).
+
 ## Le fil narratif
 
 Nuit après nuit, l'Ombre qui attend derrière le volet de ta chambre t'a pris cinq fragments de toi, et les a cachés dans cinq cauchemars. Le fil est posé en trois temps :

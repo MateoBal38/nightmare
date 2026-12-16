@@ -56,6 +56,8 @@ export function fin() {
   const zoom = document.createElement('div')
   zoom.className = 'absolute inset-0'
   zoom.style.transformOrigin = `${(FENETRE_REVE.x / L) * 100}% ${(FENETRE_REVE.y / H) * 100}%`
+  // Couche à part pour la carte graphique : le zoom ne redessine pas toute la chambre à chaque image
+  zoom.style.willChange = 'transform'
 
   // Calques, du plus loin au plus proche. Ce qui dépasse de la fenêtre est caché par la chambre.
   const vueReve = image('vue-reve', FENETRE_REVE, 1785, 1077)
