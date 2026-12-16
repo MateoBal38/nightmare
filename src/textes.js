@@ -57,7 +57,7 @@ export const TEXTES = typographier({
   },
 
   // Juste après la vidéo d'introduction : la porte et la main rouge (scenes/nightmare.js)
-  nightmare: 'Tu cauchemardes. Pour t'en sortir, il va falloir que tu explores la source de tes peurs.',
+  nightmare: "Tu cauchemardes. Pour t'en sortir, il va falloir que tu explores la source de tes peurs.",
 
   // Ensuite, le prologue : ta chambre, l'Ombre derrière le volet,
   // et les cinq fragments qu'elle t'arrache un à un
