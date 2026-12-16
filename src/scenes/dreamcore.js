@@ -149,6 +149,7 @@ export function dreamcore(terminer) {
         room.append(zone)
         zone.addEventListener('click', () => {
           if (!possedeItem('couteau') || fondu) return
+          bruitage('decoupe')
           room.inert = true
           document.querySelector('#message')?.remove()
           const noir = document.createElement('div')
@@ -197,6 +198,7 @@ export function dreamcore(terminer) {
       room.append(zone)
       zone.addEventListener('click', () => {
         if (!possedeItem('couteau')) return
+        bruitage('corde')
         mannequinAuSol = true
         zone.remove()
         poser()
