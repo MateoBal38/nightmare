@@ -62,7 +62,8 @@ export function dreamcore(terminer) {
       const animations = gsap.context(() => {}, room)
       const touches = BALLONS.map((ballon) => {
         const bouton = document.createElement('button')
-        bouton.className = 'absolute w-[11%] -translate-x-1/2 -translate-y-1/2 cursor-pointer'
+        bouton.className = 'absolute w-[11%] -translate-x-1/2 -translate-y-1/2 enabled:cursor-pointer'
+        bouton.disabled = !possedeItem('couteau')
         bouton.style.left = ballon.x + '%'
         bouton.style.top = ballon.y + '%'
         // Exclure les marges transparentes du PNG de la zone cliquable.
@@ -80,7 +81,7 @@ export function dreamcore(terminer) {
       })
 
       function eclater(bouton, ballon) {
-        if (room.inert || bouton.hidden) return
+        if (room.inert || bouton.hidden || !possedeItem('couteau')) return
         document.querySelector('#message')?.remove()
         const correct = ballon === ordre[etape]
         etape = correct ? etape + 1 : 0
