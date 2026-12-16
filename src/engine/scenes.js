@@ -148,13 +148,14 @@ function afficherLieu(lieu) {
 
 // Affiche une room. Les flèches explicites remplacent la navigation en boucle.
 //   image    : image de fond, recadrée en 16:9
+//   video    : vidéo de fond jouée en boucle et sans son (à la place de l'image)
 //   cadrage  : partie de l'image à garder si elle n'est pas en 16:9 ('50% 0%' = le haut)
 //   filtre   : filtre CSS appliqué à l'image
 //   zones, items : positions en % de la room (x = gauche, y = haut)
 //   preparer : fonction appelée quand la room s'affiche, pour y ajouter une mécanique.
 //              Elle peut renvoyer une fonction de nettoyage, appelée quand on quitte la room.
 async function afficherRoom(
-  { nom, image, couleur = '#111', cadrage = '50% 50%', filtre = '', zones = [], items = [], preparer, fleches },
+  { nom, image, video, couleur = '#111', cadrage = '50% 50%', filtre = '', zones = [], items = [], preparer, fleches },
   aller,
   lieu,
 ) {
@@ -170,15 +171,21 @@ async function afficherRoom(
   // On ne montre pas les items déjà ramassés
   const boutonsItems = items.filter((item) => !possedeItem(item.id)).map(creerItem)
 
-  const fond = document.createElement('img')
+  const fond = document.createElement(video ? 'video' : 'img')
   fond.className = 'absolute inset-0 h-full w-full object-cover'
-  fond.alt = ''
-  fond.src = image
+  if (video) {
+    Object.assign(fond, { muted: true, loop: true, autoplay: true, playsInline: true })
+  } else {
+    fond.alt = ''
+  }
+  fond.src = video ?? image
   fond.style.objectPosition = cadrage
   fond.style.filter = filtre
 
   try {
-    await fond.decode() // attend que l'image soit prête
+    // attend que l'image (ou la première image de la vidéo) soit prête
+    if (video) await attendreVideo(fond)
+    else await fond.decode()
     room.append(fond)
     // Avec une vraie image, les zones deviennent invisibles
     if (!VOIR_ZONES) boutonsZones.forEach((zone) => zone.classList.add('opacity-0'))
@@ -204,6 +211,14 @@ async function afficherRoom(
     }
     jeu.inert = false
     gsap.to(jeu, { opacity: 1, duration: 0.4 })
+  })
+}
+
+// Promesse résolue quand la vidéo peut s'afficher, rejetée si elle est absente
+function attendreVideo(video) {
+  return new Promise((resolve, reject) => {
+    video.addEventListener('loadeddata', resolve, { once: true })
+    video.addEventListener('error', reject, { once: true })
   })
 }
 

@@ -1,99 +1,87 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage, placer, reussir } from '../engine/scenes.js'
 
-// Mécanique : morse. La lumière rouge du grand pylône clignote (room 1),
-// il faut recopier le signal avec les boutons • et — du boîtier (room 2).
-// Solution : .-. . ...- .  (REVE en morse)
-const CODE = '.-. . ...- .'
-const SANS_ESPACES = CODE.replaceAll(' ', '')
-const UNITE = 0.3 // durée d'un point, en secondes (plus grand = plus facile)
+// Mécanique : morse. La vidéo du désert (jouée en boucle) fait clignoter le signal,
+// il faut le recopier avec les boutons • et — du boîtier fixé au pylône de gauche.
+// Solution : .-. . ...- .  (RÊVE en morse)
+const CODE = '.-.....-.'
 
 export function pylone(terminer) {
   let saisie = ''
+  let premiereVisite = true
 
   const desert = {
     nom: 'Pylône - Le désert',
-    image: 'img/pylone.png',
+    video: 'img/pylone.mp4',
     zones: [
-      {
-        nom: 'Boîtier',
-        x: 7,
-        y: 39.5,
-        largeur: 10,
-        hauteur: 20.5,
-        action: () => afficherRooms(rooms, 1),
-      },
+      // Le boîtier sur le pylône de gauche
+      { nom: 'Boîtier', x: 19, y: 63, largeur: 6.5, hauteur: 11, action: () => afficherRooms([boitier]) },
     ],
-    preparer: ajouterSignal,
+    preparer() {
+      if (premiereVisite) {
+        premiereVisite = false
+        afficherMessage('Au loin, une lumière essaie de dire quelque chose.')
+      }
+    },
   }
 
+  // Positions en % mesurées sur boitier.png (1920 × 1080)
   const boitier = {
     nom: 'Pylône - Le boîtier',
-    image: 'img/pylone2.png',
+    image: 'img/boitier.png',
     zones: [
-      { nom: '•', x: 22.5, y: 48, largeur: 13.5, hauteur: 24, action: () => appuyer('.') },
-      { nom: '—', x: 38.5, y: 48, largeur: 12.5, hauteur: 23.5, action: () => appuyer('-') },
+      { nom: '•', x: 34, y: 57, largeur: 9.8, hauteur: 17.6, action: (e) => appuyer('.', e) },
+      { nom: '—', x: 53.8, y: 56.4, largeur: 9.4, hauteur: 17, action: (e) => appuyer('-', e) },
     ],
+    fleches: { gauche: () => afficherRooms([desert]) },
     preparer(room) {
       const ecran = document.createElement('p')
       ecran.id = 'ecran-morse'
       ecran.className =
-        'pointer-events-none flex items-center justify-center font-mono text-[2cqw] font-bold tracking-[0.4em] text-lime-200'
-      placer(ecran, { x: 23, y: 26.5, largeur: 27, hauteur: 13 })
+        'pointer-events-none flex items-center justify-center font-mono text-[3cqw] font-bold tracking-[0.3em] text-amber-200 [text-shadow:0_0_1cqw_rgb(253_186_116/0.9)]'
+      placer(ecran, { x: 32.2, y: 22.8, largeur: 32.2, hauteur: 28 })
       room.append(ecran)
       afficherSaisie()
     },
   }
 
-  const rooms = [desert, boitier]
-
   // Montre les signes déjà tapés, et des _ pour ceux qui manquent
   function afficherSaisie() {
-    const signes = saisie.padEnd(SANS_ESPACES.length, '_')
-    document.querySelector('#ecran-morse').textContent = signes
+    const ecran = document.querySelector('#ecran-morse')
+    if (!ecran) return
+    ecran.textContent = saisie
+      .padEnd(CODE.length, '_')
       .replaceAll('.', '•')
       .replaceAll('-', '—')
   }
 
-  function appuyer(signe) {
+  function appuyer(signe, event) {
+    // Le bouton s'illumine un instant (la zone cliquable elle-même est invisible)
+    const bouton = event.currentTarget
+    const halo = document.createElement('div')
+    halo.className = 'pointer-events-none absolute bg-white/40 shadow-[0_0_2cqw_0.5cqw_rgb(255_255_255/0.5)]'
+    Object.assign(halo.style, {
+      left: bouton.style.left,
+      top: bouton.style.top,
+      width: bouton.style.width,
+      height: bouton.style.height,
+    })
+    bouton.after(halo)
+    gsap.to(halo, { opacity: 0, duration: 0.35, onComplete: () => halo.remove() })
+
     saisie += signe
     afficherSaisie()
-    if (saisie.length < SANS_ESPACES.length) return
+    if (saisie.length < CODE.length) return
 
-    if (saisie === SANS_ESPACES) {
+    if (saisie === CODE) {
       reussir("R, Ê, V, E. Le courant revient, le désert s'efface.", terminer)
     } else {
       saisie = ''
+      gsap.fromTo('#ecran-morse', { x: -8 }, { x: 0, duration: 0.4, ease: 'elastic.out(1, 0.3)' })
       afficherSaisie()
       afficherMessage('Signal refusé. Regarde mieux la lumière.')
     }
   }
 
-  afficherRooms(rooms, 0, 'Le désert des pylônes')
-}
-
-// Fait clignoter le code en boucle en haut du grand pylône
-function ajouterSignal(room) {
-  const lumiere = document.createElement('div')
-  lumiere.className =
-    'pointer-events-none rounded-full bg-red-400 opacity-0 shadow-[0_0_3cqw_1.5cqw_rgb(255_40_40/0.8)]'
-  placer(lumiere, { x: 69.2, y: 30.4, largeur: 1.6, hauteur: 2.8 })
-  room.append(lumiere)
-
-  // Règles du morse : trait = 3 points, 1 point de pause entre les signes, 3 entre les lettres
-  const signal = gsap.timeline({ repeat: -1, delay: 1, repeatDelay: UNITE * 8 })
-  let temps = 0
-  for (const signe of CODE) {
-    if (signe === ' ') {
-      temps += UNITE * 2
-      continue
-    }
-    const duree = signe === '.' ? UNITE : UNITE * 3
-    signal.set(lumiere, { opacity: 1 }, temps)
-    signal.set(lumiere, { opacity: 0 }, temps + duree)
-    temps += duree + UNITE
-  }
-
-  afficherMessage('Au loin, une lumière essaie de dire quelque chose.')
-  return () => signal.kill()
+  afficherRooms([desert], 0, 'Le désert des pylônes')
 }
