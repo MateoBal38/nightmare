@@ -1,4 +1,5 @@
 import gsap from 'gsap'
+import brume from './brume.svg?url'
 import { url } from './prechargement.js'
 import { ajouterItem, dessinerItem, possedeItem, viderInventaire, ITEMS } from './inventory.js'
 
@@ -36,33 +37,56 @@ export function allerALaScene(depart) {
     ecran.remove()
   })
 
-  function suivante() {
+  function suivante(finDeScene = true) {
     if (cettePartie !== partie) return // une autre partie a été lancée depuis
     const scene = scenesDuJeu[numero]
     numero++
+    const room = finDeScene && jeu.querySelector('[data-room]')
     if (scene) cacherScene(() => {
       if (cettePartie !== partie) return
       // Les changements de vue dans un même cauchemar passent par afficherRooms.
       viderInventaire()
-      scene(suivante)
-    })
+      scene(() => suivante())
+    }, room)
   }
 
-  suivante()
+  suivante(false)
 }
 
-// Fondu vers le noir, vide #game, puis appelle "suite"
-export function cacherScene(suite) {
+// Le masque passe de sa partie opaque à sa partie transparente en remontant.
+function evaporer(room, suite) {
+  document.querySelector('#inventory').hidden = true
+  const sortie = gsap.timeline({ onComplete: suite })
+  sortie.set(room, {
+    maskImage: `url("${brume}")`, maskSize: '100% 300%', maskPosition: '50% 0%',
+    filter: 'blur(0px) saturate(1) brightness(1)',
+  })
+  sortie.to(room, {
+    duration: 1.65, maskPosition: '50% 100%', yPercent: -6, scale: 1.07,
+    filter: 'blur(10px) saturate(0.25) brightness(1.45)', ease: 'sine.inOut',
+  }, 0)
+  sortie.to(room, { opacity: 0, duration: 0.85 }, 0.8)
+  // Le menu debug peut interrompre la sortie avant la vidéo.
+  nettoyer = () => sortie.kill()
+}
+
+export function cacherScene(suite, room = null) {
   jeu.inert = true // bloque les clics pendant la transition
   nettoyer?.()
   nettoyer = null
+  function finir() {
+    nettoyer = null
+    jeu.replaceChildren()
+    suite()
+  }
+  if (room && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    evaporer(room, finir)
+    return
+  }
   gsap.to(jeu, {
     opacity: 0,
     duration: jeu.children.length > 0 ? 0.4 : 0,
-    onComplete: () => {
-      jeu.replaceChildren()
-      suite()
-    },
+    onComplete: finir,
   })
 }
 
@@ -177,6 +201,7 @@ async function afficherRoom(
   // La room garde toujours le format 16:9, donc les zones restent
   // bien placées sur l'image quelle que soit la taille de l'écran
   const room = document.createElement('div')
+  room.dataset.room = ''
   room.className = '@container relative aspect-video w-[min(100vw,177.78vh)]'
   room.style.backgroundColor = couleur
 
