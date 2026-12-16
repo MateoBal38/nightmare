@@ -53,36 +53,99 @@ export function allerALaScene(depart) {
     ecran.remove()
   })
 
-  function suivante() {
+  function suivante(finDeScene = true) {
     if (cettePartie !== partie) return // une autre partie a été lancée depuis
     const scene = scenesDuJeu[numero]
     numero++
+    const room = finDeScene && jeu.querySelector('[data-room]')
     if (scene) cacherScene(() => {
       if (cettePartie !== partie) return
       surScene?.(numero - 1)
       // Les changements de vue dans un même cauchemar passent par afficherRooms.
       viderInventaire()
-      scene(suivante)
-    })
+      scene(() => suivante())
+    }, room)
   }
 
-  suivante()
+  suivante(false)
 }
 
-// Fondu vers le noir, vide #game, puis appelle "suite"
-export function cacherScene(suite) {
+// Une seule texture réutilisée à toutes les sorties. Le navigateur agrandit
+// la brume basse résolution sans appliquer de filtre au décor.
+function creerBrume() {
+  const voile = document.createElement('canvas')
+  voile.width = 384
+  voile.height = 216
+  voile.className = 'pointer-events-none absolute inset-0 z-50 h-full w-full'
+  const contexte = voile.getContext('2d')
+  if (!contexte) return voile
+
+  // Bord irrégulier, avec un léger reflet bleuté avant le noir opaque.
+  for (let x = 0; x < voile.width; x++) {
+    const vague = 16 * Math.sin(x / 39) + 10 * Math.sin(x / 16) + 4 * Math.sin(x / 5)
+    const haut = 34 + vague
+    const degrade = contexte.createLinearGradient(0, haut, 0, haut + 106)
+    degrade.addColorStop(0, 'transparent')
+    degrade.addColorStop(0.25, 'rgba(144, 164, 182, 0.13)')
+    degrade.addColorStop(0.56, 'rgba(22, 30, 42, 0.65)')
+    degrade.addColorStop(1, 'black')
+    contexte.fillStyle = degrade
+    contexte.fillRect(x, 0, 1, voile.height)
+  }
+  return voile
+}
+
+let brume
+function evaporer(room, suite) {
+  document.querySelector('#inventory').hidden = true
+  room.querySelectorAll('video').forEach(video => video.pause())
+  brume ??= creerBrume()
+  jeu.append(brume)
+
+  // Seules la transformation et l'opacité changent pendant l'animation.
+  const duree = 1650
+  const sortie = room.animate([
+    { transform: 'none', opacity: 1 },
+    { transform: 'translateY(-2%) scale(1.03)', opacity: 0.9, offset: 0.42 },
+    { transform: 'translateY(-6%) scale(1.07)', opacity: 0 },
+  ], { duration: duree, easing: 'ease-in-out', fill: 'forwards' })
+  const montee = brume.animate([
+    { transform: 'translateY(100%)' },
+    { transform: 'translateY(-30%)' },
+  ], { duration: duree, easing: 'ease-in-out', fill: 'forwards' })
+
+  function arreter() {
+    sortie.onfinish = null
+    sortie.cancel()
+    montee.cancel()
+    brume.remove()
+  }
+  sortie.onfinish = () => {
+    arreter()
+    suite()
+  }
+  nettoyer = arreter
+}
+
+export function cacherScene(suite, room = null) {
   jeu.inert = true // bloque les clics pendant la transition
   nettoyer?.()
   nettoyer = null
+  function finir() {
+    nettoyer = null
+    // Les lecteurs vidéo préparés sont réutilisés : on les arrête avant de les retirer
+    jeu.querySelectorAll('video').forEach((video) => video.pause())
+    jeu.replaceChildren()
+    suite()
+  }
+  if (room && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    evaporer(room, finir)
+    return
+  }
   gsap.to(jeu, {
     opacity: 0,
     duration: jeu.children.length > 0 ? 0.4 : 0,
-    onComplete: () => {
-      // Les lecteurs vidéo préparés sont réutilisés : on les arrête avant de les retirer
-      jeu.querySelectorAll('video').forEach((video) => video.pause())
-      jeu.replaceChildren()
-      suite()
-    },
+    onComplete: finir,
   })
 }
 
@@ -148,6 +211,7 @@ async function afficherRoom(
   // La room garde toujours le format 16:9, donc les zones restent
   // bien placées sur l'image quelle que soit la taille de l'écran
   const room = document.createElement('div')
+  room.dataset.room = ''
   room.className = '@container relative aspect-video w-[min(100vw,177.78vh)]'
   room.style.backgroundColor = couleur
 

@@ -9,6 +9,7 @@ import { effacerSauvegarde, sauvegarder } from './engine/sauvegarde.js'
 import { chronoEnMarche, tempsEcoule } from './engine/chrono.js'
 import { avertissement } from './scenes/avertissement.js'
 import { intro } from './scenes/intro.js'
+import { nightmare } from './scenes/nightmare.js'
 import { prologue } from './scenes/prologue.js'
 import { metropolis } from './scenes/metropolis.js'
 import { bureau } from './scenes/bureau.js'
@@ -30,6 +31,7 @@ const transition = (terminer) => {
 const scenes = [
   avertissement, // avertissement photosensible + préchargement de tous les fichiers
   intro,
+  nightmare, // la porte et la main rouge : « Tu cauchemardes. »
   prologue, // l'Ombre et les cinq fragments qu'elle t'a pris
   transition,
   metropolis,

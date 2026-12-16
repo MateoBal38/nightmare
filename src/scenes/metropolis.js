@@ -149,6 +149,7 @@ export function metropolis(terminer) {
     dialogue.showModal()
   }
 
+  let premiereVisitePanneau = true
   const panneau = {
     nom: 'Metropolis - Panneau de parking',
     image: 'img/metropolis/parking_sign.webp',
@@ -164,7 +165,13 @@ export function metropolis(terminer) {
         action: () => afficherMessage(T.silhouette),
       },
     ],
-    preparer: ajouterObscurite,
+    preparer(room) {
+      ajouterObscurite(room)
+      if (premiereVisitePanneau) {
+        premiereVisitePanneau = false
+        afficherMessage(T.panneau)
+      }
+    },
     fleches: { gauche: retourRue },
   }
 
@@ -276,13 +283,11 @@ export function metropolis(terminer) {
     }
 
     let attaque
-    let evaporation
     function choisirEtage(etage) {
       if (room.inert) return
       room.inert = true
       fermerMessage()
       if (etage === BON_ETAGE) {
-        evaporation = dissoudre(creature)
         reussir(T.sortie, terminer, 'metropolis')
         return
       }
@@ -320,10 +325,7 @@ export function metropolis(terminer) {
       touche.addEventListener('click', () => choisirEtage(etage))
       room.append(touche)
     }
-    return () => {
-      attaque?.kill()
-      evaporation?.cancel()
-    }
+    return () => attaque?.kill()
   }
 
   const boutons = {

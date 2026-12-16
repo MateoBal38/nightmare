@@ -56,7 +56,10 @@ export const TEXTES = typographier({
     pleinEcran: 'Le jeu passe en plein écran. Échap pour en sortir.',
   },
 
-  // Après la vidéo d'introduction : ta chambre, l'Ombre derrière le volet,
+  // Juste après la vidéo d'introduction : la porte et la main rouge (scenes/nightmare.js)
+  nightmare: 'Tu cauchemardes. Pour t'en sortir, il va falloir que tu explores la source de tes peurs.',
+
+  // Ensuite, le prologue : ta chambre, l'Ombre derrière le volet,
   // et les cinq fragments qu'elle t'arrache un à un
   prologue: {
     ouverture: "Chaque nuit, l'Ombre revient. Elle attend derrière le volet de ta chambre.",
@@ -81,7 +84,8 @@ export const TEXTES = typographier({
     arrivee: 'Cet endroit te glace. Au loin, une lumière clignote.',
     // Le mot du parking est tiré au hasard à chaque partie
     arbre: (mot) => `Sous l'arbre, un murmure : « ${mot}. »`,
-    papier: 'Quelqu’un est passé par ici avant toi. Il a laissé sa marque.',
+    papier: 'Une bombe de peinture noire... Il y avait des graffitis sur le parking.',
+    panneau: "Quelque chose est accroché derrière le panneau...",
     silhouette: 'Cette chose te fixe sans bouger...',
     question: "« Un mot... L'homme enterré... Lequel ? »",
     placeholder: 'Ta réponse...',
@@ -89,7 +93,7 @@ export const TEXTES = typographier({
     creatureDissoute: 'La créature se dissout.',
     boutons: 'Tant d’étages. Un seul mène hors de cette ville.',
     // Après un mauvais étage (et la créature qui surgit)
-    mauvaisEtage: '« Pas ici. Retourne au panneau, et compte ce que la nuit a peint. »',
+    mauvaisEtage: '« Pas ici. Retourne voir le panneau P de plus près… et compte. »',
     sortie: "L'ascenseur s'élève. Sous toi, la ville s'éteint. Tu peux de nouveau parler.",
   },
 
@@ -106,7 +110,7 @@ export const TEXTES = typographier({
 
   horloge: {
     lieu: { titre: 'La salle des horloges', perte: "Ici, le temps ne t'appartient plus." },
-    arrivee: "Presque toutes les horloges ont perdu leurs aiguilles. Trois s'accrochent encore au temps.",
+    arrivee: 'Ces horloges ont fondu... Seules trois ont encore des aiguilles.',
     horlogeHaut: "Il ne lui reste qu'une petite aiguille, plantée sur le 4. Il est 4 h.",
     horlogeBasGauche: 'La petite aiguille tombe sur le 6, la grande sur le 2. Elle indique 6 h 10.',
     horlogeBasDroite: 'Seule sa grande aiguille tient encore, sur le 8. Elle compte 40 minutes.',
@@ -126,7 +130,9 @@ export const TEXTES = typographier({
 
   pylone: {
     lieu: { titre: 'Le désert des pylônes', perte: "Ici, ta lumière s'est éteinte." },
-    arrivee: 'Au loin, une lumière essaie de te dire quelque chose.',
+    arrivee: "Tout est si vide... Pourtant, quelque chose t'observe.",
+    // À chaque ouverture du boîtier
+    boitier: 'Ce lampadaire clignotait étrangement... Suis sa séquence, à partir de la lumière rouge.',
     erreur: 'Signal refusé. Regarde mieux la lumière.',
     sortie: "R, Ê, V, E. Le courant revient, le désert s'efface. La lumière reste avec toi.",
   },
@@ -134,6 +140,8 @@ export const TEXTES = typographier({
   dreamcore: {
     lieu: { titre: 'Dreamcore', perte: "Ici, tu as oublié d'où tu viens." },
     arrivee: 'Cet endroit t’est familier. Trop familier...',
+    maison: '... Tu ne devrais pas rester ici trop longtemps.',
+    couteau: 'Il est écrit sur la lame que ce couteau sert à ouvrir les corps...',
     sortie: 'Le dernier ballon éclate. Quelque part, des enfants applaudissent. Tu te souviens : cette maison était la tienne.',
   },
 

@@ -48,6 +48,7 @@ export function pylone(terminer) {
       placer(ecran, { x: 32.2, y: 22.8, largeur: 32.2, hauteur: 28 })
       room.append(ecran)
       afficherSaisie()
+      afficherMessage(T.boitier)
     },
   }
 

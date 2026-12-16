@@ -21,6 +21,7 @@ export const AMBIANCES = {
   // Les vidéos de transition ont leurs propres bruitages : aucune ambiance par-dessus.
   accueil: { generale: 0.45 },
   passage: { generale: 0.3 },
+  nightmare: { monster_growl: 0.5 },
 
   metropolis: { vent: 0.45, murmures: 0.3 },
   'metropolis-libre': { vent: 0.45 }, // la créature s'est évaporée, les murmures avec elle
@@ -43,6 +44,7 @@ export const BRUITAGES = {
   // Le grésillement dure 8 s : on ne garde que le temps du visage à l'écran
   jumpscare: { son: 'gresillement', volume: 0.5, duree: 1.2, unique: true },
   victoire: { son: 'yay', volume: 0.7, unique: true },
+  ballon: { son: 'balloon_pop', volume: 0.6 },
   // Dreamcore : couper la corde du mannequin, puis l'ouvrir
   corde: { son: 'couteau', volume: 0.8 },
   decoupe: { son: 'tranche', volume: 0.8 },
