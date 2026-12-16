@@ -1,5 +1,6 @@
 import gsap from 'gsap'
 import { afficherMessage, afficherRooms, reussir } from '../engine/scenes.js'
+import { ambiance, jouerSon } from '../engine/son.js'
 
 const QUESTION = "Mot... Homme enterré ?"
 const MOTS = ['Ombre', 'Présence', 'Flou', 'Murmure', 'Silence', 'Reflet', 'Écho', 'Cendre', 'Cauchemar', 'Oubli']
@@ -47,6 +48,8 @@ function tirerMot() {
 }
 
 export function metropolis(terminer) {
+  // Vent dans la rue, et des murmures tant que la créature garde l'ascenseur
+  ambiance({ vent: 0.5, murmures: 0.3 })
   const mot = tirerMot()
   let passageLibre = false
   // Conserver la position du faisceau entre les vues.
@@ -216,6 +219,7 @@ export function metropolis(terminer) {
       dialogue.remove()
       room.inert = true
       evaporation = dissoudre(monstre)
+      ambiance({ vent: 0.5 }) // les murmures s'éteignent avec la créature
       evaporation.onfinish = () => {
         monstre.remove()
         passageLibre = true
@@ -290,6 +294,7 @@ export function metropolis(terminer) {
       attaque
         .to(tete, { rotation: 0, duration: reduire ? 0 : 0.8, ease: 'power2.inOut' })
         .set(grosPlan, { visibility: 'visible' }, '+=0.3')
+        .call(() => jouerSon('gresillement'))
         .fromTo(visage,
           { scale: reduire ? 1.4 : 0.55, xPercent: reduire ? 0 : 72 },
           { scale: reduire ? 1.4 : 1.95, xPercent: 0, duration: 0.16, ease: 'power3.out' })

@@ -1,53 +1,272 @@
-import { afficherEcran, enchainerScenes } from '../engine/scenes.js'
-import { FILTRE_JAUNE, jouerVideo, jouerZoomCrane } from '../engine/video.js'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { afficherPlein } from '../engine/scenes.js'
+import { ambiance, jouerSon, prechargerSons, volumeAmbiance } from '../engine/son.js'
 
-// Montage de fin : début du rêve, cut sur la chambre, fin du rêve, puis écran de fin.
-// Pour changer l'ordre, déplacer les noms dans la liste.
-// Pour couper le rêve ailleurs qu'à la moitié, changer COUPE (entre 0 et 1).
-const COUPE = 0.5
+gsap.registerPlugin(ScrollTrigger)
+
+// Fin du jeu : le joueur fait défiler la page pour se réveiller.
+//   1. Cauchemar : une silhouette se tient derrière le volet de la fenêtre
+//   2. Elle s'efface, le volet se lève sur un ciel de rêve
+//   3. Rêve : on s'approche de la fenêtre, les méduses passent, les nuages s'écartent
+//   4. Réalité : la chambre et la vue redeviennent normales, on recule
+//   5. Écran de fin
+// Les images sont dans public/img/dream (les originaux en PNG sont dans sources/dream).
+
+// Hauteur de la page à faire défiler, en écrans : plus grand = animation plus lente
+const LONGUEUR = 8
+
+// Les images de la chambre font 3840 × 2160 : toutes les positions sont en pixels de cette image
+const L = 3840
+const H = 2160
+// Centre de la fenêtre (le trou transparent) dans chambre-reve et chambre-normale
+const FENETRE_REVE = { x: 1947, y: 860 }
+const FENETRE_NORMALE = { x: 1955, y: 855 }
 
 export function fin() {
-  enchainerScenes([debutDuReve, reveil, finDuReve, ecranDeFin])
-}
+  // Page qui défile, et dedans une scène collée en haut de l'écran pendant le défilement
+  const page = document.createElement('div')
+  page.className = 'fixed inset-0 overflow-y-auto overflow-x-hidden outline-none [scrollbar-width:none]'
+  page.tabIndex = -1 // pour pouvoir recevoir le focus clavier
 
-function debutDuReve(terminer) {
-  jouerVideo(
-    { src: 'video/dream.mp4', fin: COUPE, texte: 'Dream (première moitié)', couleur: '#0e7490' },
-    terminer,
+  const piste = document.createElement('div')
+  piste.className = 'relative'
+  piste.style.height = `${LONGUEUR * 100}vh`
+
+  const scene = document.createElement('div')
+  scene.className = 'sticky top-0 h-dvh w-full overflow-hidden bg-black'
+
+  // Décor en 16:9 qui couvre tout l'écran, quel que soit son format
+  const decor = document.createElement('div')
+  decor.className =
+    'absolute top-1/2 left-1/2 aspect-video w-[max(100vw,177.78dvh)] -translate-x-1/2 -translate-y-1/2'
+
+  // Couche qu'on agrandit pour "entrer" dans la fenêtre
+  const zoom = document.createElement('div')
+  zoom.className = 'absolute inset-0'
+  zoom.style.transformOrigin = `${(FENETRE_REVE.x / L) * 100}% ${(FENETRE_REVE.y / H) * 100}%`
+
+  // Calques, du plus loin au plus proche. Ce qui dépasse de la fenêtre est caché par la chambre.
+  const vueReve = image('vue-reve', FENETRE_REVE, 1785, 1077)
+  const nuageGauche = image('nuage-gauche', { x: 1450, y: 1180 }, 1693, 515)
+  const nuageDroite = image('nuage-droite', { x: 2450, y: 1180 }, 1693, 515)
+  const meduseGauche = image('meduse-gauche', { x: 2600, y: 700 }, 1115, 853)
+  const meduseDroite = image('meduse-droite', { x: 1250, y: 1020 }, 857, 669)
+  const vueNormale = image('vue-normale', FENETRE_NORMALE, 1809, 1206)
+  const volet = image('volet', FENETRE_REVE, 1754, 1047)
+  const silhouette = image('silhouette', FENETRE_REVE, 1935, 1102)
+  // Enveloppe : la silhouette "respire" en boucle, l'enveloppe la fait disparaître au défilement
+  const fantome = document.createElement('div')
+  fantome.className = 'pointer-events-none absolute inset-0'
+  fantome.append(silhouette)
+  const chambreReve = image('chambre-reve', { x: L / 2, y: H / 2 }, L, H)
+  const chambreNormale = image('chambre-normale', { x: L / 2, y: H / 2 }, L, H)
+  zoom.append(
+    vueReve, nuageGauche, nuageDroite, meduseGauche, meduseDroite, vueNormale,
+    volet, fantome, chambreReve, chambreNormale,
   )
-}
+  decor.append(zoom)
 
-// On ressort du crâne une dernière fois, avec une lumière jaune de matin
-function reveil(terminer) {
-  jouerZoomCrane({ dezoom: true, filtre: FILTRE_JAUNE }, terminer)
-}
+  // Ombres en haut et en bas de l'écran, comme au cinéma : le texte reste lisible
+  // sur le ciel clair comme sur la chambre au matin, sans cadre autour
+  const ombreHaut = document.createElement('div')
+  ombreHaut.className =
+    'pointer-events-none absolute inset-x-0 top-0 h-[32vh] bg-linear-to-b from-black/80 via-black/40 to-transparent'
+  const ombreBas = document.createElement('div')
+  ombreBas.className =
+    'pointer-events-none absolute inset-x-0 bottom-0 h-[26vh] bg-linear-to-t from-black/75 via-black/30 to-transparent'
 
-function finDuReve(terminer) {
-  jouerVideo(
-    { src: 'video/dream.mp4', debut: COUPE, texte: 'Dream (deuxième moitié)', couleur: '#0e7490' },
-    terminer,
-  )
-}
-
-function ecranDeFin() {
-  // Fond : la dernière image de la vidéo du rêve, pour enchaîner sans coupure
-  const ciel = document.createElement('video')
-  ciel.muted = true
-  ciel.playsInline = true
-  ciel.preload = 'auto'
-  ciel.src = 'video/dream.mp4'
-  ciel.addEventListener('loadedmetadata', () => {
-    ciel.currentTime = ciel.duration - 0.1
+  // Phrases qui apparaissent en fondu au fil du défilement, en haut de l'écran
+  const phrases = [
+    'Le dernier cauchemar attend derrière le volet.',
+    "Il n'a plus de prise sur toi.",
+    'Le volet se lève.',
+    'Enfin, un rêve.',
+    'Puis, doucement, le jour.',
+  ].map((texte) => {
+    const p = document.createElement('p')
+    p.className =
+      'pointer-events-none absolute inset-x-0 top-[7vh] mx-auto flex max-w-[80vw] flex-col items-center gap-[0.7em] text-center font-serif text-[clamp(1.2rem,2.3vw,2.6rem)] tracking-[0.04em] text-[#f4ead9] opacity-0 [text-shadow:0_1px_12px_rgb(0_0_0/0.6)]'
+    // Un trait fin au-dessus de la phrase
+    const trait = document.createElement('span')
+    trait.className = 'h-px w-[3em] bg-[#f4ead9]/60'
+    const ligne = document.createElement('span')
+    ligne.textContent = texte
+    p.append(trait, ligne)
+    return p
   })
 
-  afficherEcran({
-    fond: ciel,
-    couleur: '#3b1d33',
-    voile: 'linear-gradient(to right, rgb(255 237 213 / 0.85), transparent 60%)',
-    titre: 'RÉVEIL',
-    texte: 'Les six portes sont refermées. Dehors, il fait jour. Tu peux ouvrir les yeux.',
-    bouton: 'Se rendormir',
-    note: "Merci d'avoir joué à Nightmare.",
-    action: () => location.reload(),
+  // Indicateur en bas de l'écran : une souris qui fait défiler, et la prochaine action
+  const indice = document.createElement('div')
+  indice.className =
+    'pointer-events-none absolute inset-x-0 bottom-[4vh] mx-auto flex w-fit flex-col items-center gap-[1.2em] text-[clamp(0.7rem,0.95vw,0.95rem)] tracking-[0.35em] text-[#f4ead9]/85 uppercase'
+  // Le texte, puis un fil vertical sur lequel un point descend
+  indice.innerHTML = `
+    <span data-action></span>
+    <span class="relative h-[5vh] w-px overflow-hidden bg-[#f4ead9]/25">
+      <span data-molette class="absolute top-0 left-0 h-[35%] w-full bg-[#f4ead9]"></span>
+    </span>`
+  const action = indice.querySelector('[data-action]')
+
+  // Action proposée selon l'avancement de la timeline (de 0 à 10)
+  const ACTIONS = [
+    { jusqua: 2, texte: "Fais défiler pour affronter l'ombre" },
+    { jusqua: 4, texte: 'Fais défiler pour ouvrir le volet' },
+    { jusqua: 7, texte: 'Fais défiler pour entrer dans le rêve' },
+    { jusqua: 9, texte: 'Fais défiler pour te réveiller' },
+  ]
+  function majIndice(temps) {
+    const texte = ACTIONS.find((etape) => temps < etape.jusqua)?.texte ?? ''
+    if (action.textContent === texte) return
+    // Le nouveau texte remplace l'ancien en fondu ; tout l'indicateur disparaît à la fin
+    gsap.to(indice, { autoAlpha: texte ? 1 : 0, duration: 0.4 })
+    if (!texte) return
+    gsap.timeline()
+      .to(action, { opacity: 0, duration: 0.2, onComplete: () => (action.textContent = texte) })
+      .to(action, { opacity: 1, duration: 0.3 })
+  }
+  action.textContent = ACTIONS[0].texte
+
+  // Écran de fin, par-dessus la chambre au matin
+  const ecranFin = document.createElement('div')
+  ecranFin.className =
+    'pointer-events-none absolute inset-0 flex flex-col items-start justify-center gap-[3vh] pl-[7vw] text-[#3b1d33] opacity-0'
+  ecranFin.style.background = 'linear-gradient(to right, rgb(255 237 213 / 0.9), transparent 65%)'
+  ecranFin.innerHTML = `
+    <h1 data-titre class="font-serif text-[clamp(2.5rem,8vw,9rem)] leading-none tracking-[0.12em]">RÉVEIL</h1>
+    <p class="max-w-[34ch] text-[clamp(1rem,1.6vw,1.75rem)] leading-relaxed">
+      Les six portes sont refermées. Dehors, il fait jour. Tu peux ouvrir les yeux.
+    </p>
+    <button data-rejouer class="mt-[2vh] cursor-pointer border border-current px-8 py-3 text-[clamp(1rem,1.4vw,1.5rem)] tracking-widest transition-[letter-spacing] duration-500 hover:tracking-[0.25em]">
+      Se rendormir
+    </button>
+    <p class="text-sm opacity-70">Merci d'avoir joué à Nightmare.</p>`
+  ecranFin.querySelector('[data-rejouer]').addEventListener('click', () => location.reload())
+
+  // Voile noir pour les fondus d'entrée
+  const noir = document.createElement('div')
+  noir.className = 'pointer-events-none absolute inset-0 bg-black'
+
+  scene.append(decor, ombreHaut, ombreBas, ...phrases, indice, ecranFin, noir)
+  piste.append(scene)
+  page.append(piste)
+
+  // Son : la nuit pendant le cauchemar, la musique monte avec le rêve et redescend au réveil
+  ambiance({ nuit: 0.5, neige: 0 })
+  prechargerSons('yay')
+  let yayJoue = false
+  function majSon(temps) {
+    const entre = (a, b) => Math.min(1, Math.max(0, (temps - a) / (b - a)))
+    volumeAmbiance('nuit', 0.5 * (1 - entre(2.5, 4.5)))
+    volumeAmbiance('neige', 0.7 * entre(2.8, 4.5) * (1 - 0.6 * entre(7, 9)))
+    // Les enfants crient de joie une fois l'écran de fin atteint (et à nouveau si on y revient)
+    if (temps > 9.3 && !yayJoue) jouerSon('yay', 0.8)
+    yayJoue = temps > 8.5 && (yayJoue || temps > 9.3)
+  }
+
+  afficherPlein(page, () => {
+    page.focus() // les flèches et la barre espace font aussi défiler
+
+    // Animations qui tournent toutes seules, indépendamment du défilement
+    const enBoucle = [
+      // La silhouette respire et vacille
+      gsap.to(silhouette, { opacity: 0.75, scale: 1.02, duration: 2.2, repeat: -1, yoyo: true, ease: 'sine.inOut' }),
+      // La molette de la souris de l'indicateur descend en boucle
+      gsap.fromTo(
+        indice.querySelector('[data-molette]'),
+        { yPercent: -100 },
+        { yPercent: 300, duration: 1.6, repeat: -1, ease: 'power2.inOut' },
+      ),
+      // Les nuages et la vue flottent un peu
+      gsap.to([nuageGauche, nuageDroite], { yPercent: -4, duration: 4, repeat: -1, yoyo: true, ease: 'sine.inOut' }),
+    ]
+    gsap.to(noir, { opacity: 0, duration: 2.5, ease: 'power1.inOut' })
+
+    const tl = construireTimeline()
+
+    const defilement = ScrollTrigger.create({
+      trigger: piste,
+      scroller: page,
+      start: 'top top',
+      end: 'bottom bottom',
+      scrub: 1.2, // l'animation suit le défilement avec un petit retard, plus doux
+      animation: tl,
+      onUpdate(self) {
+        // Le bouton n'est cliquable qu'une fois l'écran de fin affiché
+        ecranFin.style.pointerEvents = self.progress > 0.97 ? 'auto' : 'none'
+        majIndice(self.progress * tl.duration())
+        majSon(self.progress * tl.duration())
+      },
+    })
+
+    return () => {
+      defilement.kill()
+      tl.kill()
+      enBoucle.forEach((animation) => animation.kill())
+    }
   })
+
+  // Timeline complète, de 0 à 10 : le défilement la fait avancer ou reculer
+  function construireTimeline() {
+    const tl = gsap.timeline({ defaults: { ease: 'none' } })
+    // État de départ
+    gsap.set([vueNormale, chambreNormale], { opacity: 0 })
+
+    // Phrase "texte" visible de "debut" à "fin", avec fondu d'entrée et de sortie
+    const phrase = (numero, debut, fin) => {
+      tl.fromTo(phrases[numero], { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: 0.4 }, debut)
+      tl.to(phrases[numero], { opacity: 0, y: -20, duration: 0.4 }, fin - 0.4)
+    }
+
+    // 1. Cauchemar (0 → 2) : la silhouette n'apparaît qu'au premier défilement, en fondu
+    tl.fromTo(fantome, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.8, ease: 'power1.in' }, 0.05)
+    phrase(0, 0.5, 1.9)
+
+    // 2. La silhouette s'efface, le volet se lève (2 → 4)
+    phrase(1, 1.9, 3)
+    tl.to(fantome, { autoAlpha: 0, filter: 'blur(30px)', duration: 1 }, 2)
+    phrase(2, 3, 4.2)
+    tl.to(volet, { yPercent: -100, duration: 1.4, ease: 'power1.inOut' }, 2.9)
+
+    // 3. Rêve : on s'approche de la fenêtre, les méduses traversent, les nuages s'écartent (4 → 7)
+    phrase(3, 4.4, 6.8)
+    tl.to(zoom, { scale: 2, duration: 2.4, ease: 'power1.inOut' }, 4)
+    tl.fromTo(meduseGauche, { xPercent: 30 }, { xPercent: -120, duration: 3 }, 4)
+    tl.fromTo(meduseDroite, { xPercent: -30, yPercent: 10 }, { xPercent: 150, yPercent: -30, duration: 3 }, 4.2)
+    tl.to(nuageGauche, { xPercent: -45, opacity: 0.6, duration: 2.6 }, 4.4)
+    tl.to(nuageDroite, { xPercent: 45, opacity: 0.6, duration: 2.6 }, 4.4)
+    tl.to(vueReve, { scale: 1.08, duration: 3 }, 4)
+
+    // 4. Réalité : tout redevient normal, on recule (7 → 9)
+    phrase(4, 7, 8.8)
+    tl.to(zoom, { scale: 1, duration: 2, ease: 'power1.inOut' }, 7)
+    tl.to([vueNormale, chambreNormale], { opacity: 1, duration: 1.4, ease: 'power1.inOut' }, 7.2)
+    tl.to([meduseGauche, meduseDroite, nuageGauche, nuageDroite], { opacity: 0, duration: 0.8 }, 7.2)
+
+    // 5. Écran de fin (9 → 10)
+    tl.to([ombreHaut, ombreBas], { opacity: 0, duration: 0.6 }, 8.8)
+    tl.fromTo(ecranFin, { opacity: 0 }, { opacity: 1, duration: 0.6 }, 9)
+    tl.fromTo(
+      ecranFin.querySelector('[data-titre]'),
+      { filter: 'blur(20px)', letterSpacing: '0.4em' },
+      { filter: 'blur(0px)', letterSpacing: '0.12em', duration: 0.9 },
+      9,
+    )
+    tl.set({}, {}, 10) // garde un petit temps d'arrêt sur l'écran de fin
+    return tl
+  }
+}
+
+// Image d'un calque, centrée sur "centre" et de taille largeur × hauteur (en pixels de la chambre)
+function image(nom, centre, largeur, hauteur) {
+  const img = document.createElement('img')
+  img.src = `img/dream/${nom}.webp`
+  img.alt = ''
+  img.draggable = false
+  img.className = 'pointer-events-none absolute max-w-none select-none'
+  img.style.left = `${((centre.x - largeur / 2) / L) * 100}%`
+  img.style.top = `${((centre.y - hauteur / 2) / H) * 100}%`
+  img.style.width = `${(largeur / L) * 100}%`
+  img.style.height = `${(hauteur / H) * 100}%`
+  return img
 }

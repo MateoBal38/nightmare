@@ -2,8 +2,6 @@ import gsap from 'gsap'
 
 // Filtre bleu froid appliqué à la photo du dormeur
 export const FILTRE_BLEU = 'grayscale(0.9) sepia(1) hue-rotate(175deg) saturate(2) brightness(0.75)'
-// Filtre jaune chaud, pour le réveil
-export const FILTRE_JAUNE = 'grayscale(0.6) sepia(1) hue-rotate(-8deg) saturate(2.2) brightness(1.5)'
 
 // Écran noir plein écran avec un bouton "Passer", commun à toutes les cinématiques
 function creerEcran(suite) {
@@ -33,7 +31,7 @@ function creerEcran(suite) {
 }
 
 // Joue une vidéo plein écran, puis appelle "suite".
-//   src     : chemin de la vidéo, par exemple 'video/dream.mp4' (sans / au début)
+//   src     : chemin de la vidéo, par exemple 'video/intro.mp4' (sans / au début)
 //   debut, fin : partie à jouer, de 0 à 1 (debut: 0.5 = commence à la moitié)
 //   texte, couleur : placeholder affiché tant que la vidéo n'existe pas
 export function jouerVideo({ src, debut = 0, fin = 1, texte, couleur }, suite) {
@@ -65,28 +63,4 @@ export function jouerVideo({ src, debut = 0, fin = 1, texte, couleur }, suite) {
   })
 
   ecran.prepend(video)
-}
-
-// Zoom sur le crâne du dormeur (ou dézoom), au centre de la photo, puis appelle "suite"
-export async function jouerZoomCrane({ dezoom = false, filtre = FILTRE_BLEU }, suite) {
-  const { ecran, terminer } = creerEcran(suite)
-
-  const photo = document.createElement('img')
-  photo.className = 'h-full w-full object-cover opacity-0'
-  photo.alt = ''
-  photo.src = 'img/chambre.jpg'
-  photo.style.filter = filtre
-  ecran.prepend(photo)
-
-  // On attend que la photo soit chargée avant de lancer l'animation
-  await photo.decode().catch(() => {})
-  if (!ecran.isConnected) return // cinématique déjà passée
-
-  gsap.fromTo(
-    photo,
-    { scale: dezoom ? 8 : 1 },
-    { scale: dezoom ? 1 : 8, duration: 4, ease: dezoom ? 'power2.out' : 'power2.in' },
-  )
-  gsap.to(photo, { opacity: 1, duration: 0.6 })
-  gsap.to(photo, { opacity: 0, duration: 0.6, delay: 3.6, onComplete: terminer })
 }

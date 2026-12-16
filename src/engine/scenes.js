@@ -126,6 +126,18 @@ export function afficherEcran({ fond, couleur, voile, titre, texte, bouton, note
   })
 }
 
+// Affiche un écran libre (sans inventaire), après un fondu depuis le noir.
+//   preparer : appelée une fois l'écran dans la page ; peut renvoyer une fonction de nettoyage
+export function afficherPlein(element, preparer) {
+  cacherScene(() => {
+    document.querySelector('#inventory').hidden = true
+    jeu.append(element)
+    nettoyer = preparer?.() ?? null
+    jeu.inert = false
+    gsap.to(jeu, { opacity: 1, duration: 1.5 })
+  })
+}
+
 // Affiche les rooms d'un cauchemar, en commençant par la première.
 // S'il y en a plusieurs, des flèches à gauche et à droite permettent de passer de l'une à l'autre.
 export function afficherRooms(rooms, numero = 0, lieu = '') {

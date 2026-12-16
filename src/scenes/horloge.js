@@ -1,6 +1,7 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage, reussir, envoyerDansInventaire } from '../engine/scenes.js'
 import { possedeItem, dessinerItem } from '../engine/inventory.js'
+import { ambiance } from '../engine/son.js'
 
 // Mécanique :
 //   room 1 : trois horloges ont encore des aiguilles. Leurs heures s'additionnent :
@@ -16,6 +17,7 @@ const DEPART_AMO = { x: 81.5, y: 20.1 }
 const MONTRE = { x: 84, y: 24.9, largeur: 4 }
 
 export function horloge(terminer) {
+  ambiance({ tictac: 0.6 })
   let heure = 12
   let minute = 0
   let porteOuverte = false

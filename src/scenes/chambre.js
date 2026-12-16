@@ -1,12 +1,14 @@
 import gsap from 'gsap'
 import { afficherRooms, reussir } from '../engine/scenes.js'
 import { FILTRE_BLEU } from '../engine/video.js'
+import { ambiance } from '../engine/son.js'
 
 // Mécanique : paralysie du sommeil. Chaque mouvement de souris, clic ou touche remet à zéro.
 // Solution : ne plus bouger du tout pendant DUREE secondes, sans céder au faux bouton.
 const DUREE = 10
 
 export function chambre(terminer) {
+  ambiance({ nuit: 0.6 })
   const lit = {
     nom: 'Chambre - Paralysie',
     image: 'img/chambre.jpg',
@@ -17,7 +19,7 @@ export function chambre(terminer) {
 
       const texte = document.createElement('p')
       texte.className = 'absolute inset-x-0 top-[18%] px-8 text-center text-[2cqw]'
-      texte.textContent = 'Tu es réveillé, mais ton corps dort. Plus tu te débats, plus ça te serre.'
+      texte.textContent = 'Tu es réveillé, mais ton corps dort.'
 
       // Le piège : un bouton qui donne envie de cliquer
       const piege = document.createElement('button')

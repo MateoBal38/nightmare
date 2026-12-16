@@ -1,7 +1,8 @@
 import './style.css'
 import { enchainerScenes } from './engine/scenes.js'
 import { ajouterMenuDebug } from './engine/debug.js'
-import { jouerZoomCrane } from './engine/video.js'
+import { jouerVideo } from './engine/video.js'
+import { ambiance } from './engine/son.js'
 import { intro } from './scenes/intro.js'
 import { metropolis } from './scenes/metropolis.js'
 import { bureau } from './scenes/bureau.js'
@@ -11,23 +12,28 @@ import { pylone } from './scenes/pylone.js'
 import { dreamcore } from './scenes/dreamcore.js'
 import { fin } from './scenes/fin.js'
 
-// Cinématique jouée entre deux cauchemars
-const dezoom = (terminer) => jouerZoomCrane({ dezoom: true }, terminer)
+// Vidéo jouée juste avant d'arriver dans chaque cauchemar
+// (les ambiances se coupent en fondu : la vidéo a son propre son)
+const transition = (terminer) => {
+  ambiance({})
+  jouerVideo({ src: 'video/transition.mp4', texte: 'Transition', couleur: '#000' }, terminer)
+}
 
 // Déroulé complet du jeu, dans l'ordre.
 // Chaque scène est une fonction qui reçoit "terminer" et l'appelle quand elle est finie.
 const scenes = [
   intro,
+  transition,
   metropolis,
-  dezoom,
+  transition,
   bureau,
-  dezoom,
+  transition,
   chambre,
-  dezoom,
+  transition,
   horloge,
-  dezoom,
+  transition,
   pylone,
-  dezoom,
+  transition,
   dreamcore,
   fin,
 ]
