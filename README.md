@@ -129,10 +129,14 @@ Les zones sont invisibles sur les vraies images. Pour les placer, mettre `VOIR_Z
 
 L'inventaire est vidé au début de chaque cauchemar : chaque objet ne sert que dans son cauchemar.
 
-## Déployer sur Netlify
+## Déploiement
 
-1. Envoyer le projet sur GitHub.
-2. Sur Netlify : **Add new project > Import an existing project**, puis choisir le dépôt.
-3. Cliquer sur **Deploy** : les réglages sont déjà dans `netlify.toml`.
+Le jeu est en ligne sur GitHub Pages : https://mateobal38.github.io/nightmare/
 
-Chaque `git push` redéploie ensuite le site.
+Chaque `git push` sur `main` le redéploie tout seul (workflow `.github/workflows/deploy.yml` :
+`npm ci`, `npm run build`, puis publication du dossier `dist`). Les pushs sur les autres branches
+ne déploient rien. Le suivi se fait dans l'onglet **Actions** du dépôt, d'où l'on peut aussi
+relancer un déploiement à la main (**Run workflow**).
+
+`base: './'` dans `vite.config.js` garde des chemins relatifs : le site marche aussi bien sous
+`/nightmare/` qu'à la racine, et `npm run dev` n'est pas touché.
