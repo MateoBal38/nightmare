@@ -1,7 +1,7 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage, reussir, envoyerDansInventaire } from '../engine/scenes.js'
 import { possedeItem, dessinerItem } from '../engine/inventory.js'
-import { ambiance } from '../engine/son.js'
+import { ambiance, bruitage } from '../engine/son.js'
 
 // Mécanique :
 //   room 1 : trois horloges ont encore des aiguilles. Leurs heures s'additionnent :
@@ -94,7 +94,7 @@ export function horloge(terminer) {
   // La première fois, la montre sort de l'inventaire pour aller le déverrouiller.
   function ouvrirMecanisme(e) {
     if (carreDeverrouille) {
-      document.querySelector('#mecanisme').classList.remove('hidden')
+      document.querySelector('#mecanisme').classList.replace('hidden', 'grid')
     } else if (possedeItem('montre')) {
       if (!animation) animation = deverrouiller(e.currentTarget)
     } else {
@@ -219,60 +219,112 @@ export function horloge(terminer) {
 
   // ---------- Room 2 : le carré du mur et le mécanisme ----------
 
-  // Panneau avec une horloge à régler, caché au début
+  // Panneau caché au début : une des horloges fondues du mur (horloge_cadran.webp,
+  // détourée dans horloge.png) avec des aiguilles dessinées par-dessus, à régler.
   function ajouterMecanisme(room) {
-    const styleBouton = 'cursor-pointer rounded border border-white/40 p-1 hover:bg-white/20'
-    const graduations = [...Array(12).keys()]
-      .map((i) => `<line x1="50" y1="7" x2="50" y2="12" transform="rotate(${i * 30} 50 50)" />`)
-      .join('')
+    // Centre du cadran dans horloge_cadran.webp (520 × 570 px)
+    const CENTRE = { x: 253, y: 237 }
+
+    const bouton = (action, texte, label) =>
+      `<button data-action="${action}" aria-label="${label}" class="grid size-[2.6cqw] cursor-pointer place-items-center border border-amber-100/25 text-amber-100/70 transition-colors hover:border-amber-100/60 hover:text-amber-50">${texte}</button>`
 
     const panneau = document.createElement('div')
     panneau.id = 'mecanisme'
-    panneau.className =
-      'absolute inset-0 m-auto hidden h-fit w-[28cqw] rounded-xl border border-amber-200/40 bg-black/85 p-[1.5cqw] text-center text-[1.4cqw]'
+    panneau.className = 'absolute inset-0 z-10 hidden place-items-center font-serif text-amber-100/85'
+    panneau.style.background =
+      'radial-gradient(ellipse at 50% 45%, rgb(24 16 9 / 0.72), rgb(0 0 0 / 0.94) 70%)'
     panneau.innerHTML = `
-      <svg viewBox="0 0 100 100" class="mx-auto w-[18cqw]" stroke="#fde68a" stroke-width="2" stroke-linecap="round">
-        <circle cx="50" cy="50" r="47" fill="#1c1917" />
-        ${graduations}
-        <line id="aiguille-heure" x1="50" y1="50" x2="50" y2="28" stroke-width="4" />
-        <line id="aiguille-minute" x1="50" y1="50" x2="50" y2="15" />
-      </svg>
-      <div class="mt-[1cqw] grid grid-cols-2 gap-2">
-        <button data-action="heure" class="${styleBouton}">+ 1 h</button>
-        <button data-action="minute" class="${styleBouton}">+ 5 min</button>
-        <button data-action="fermer" class="${styleBouton}">Fermer</button>
-        <button data-action="valider" class="${styleBouton}">Valider</button>
+      <button data-action="fermer" aria-label="Fermer" class="absolute top-[4%] right-[3%] cursor-pointer p-[0.6cqw] text-[2cqw] leading-none text-amber-100/50 hover:text-amber-50">×</button>
+      <div class="flex h-full flex-col items-center justify-center gap-[2.2cqw]">
+        <p class="text-[1cqw] tracking-[0.45em] text-amber-100/45 uppercase">Le carré s'ouvre sur un cadran</p>
+        <div data-horloge class="relative h-[58%] aspect-[520/570]">
+          <img src="img/horloge_cadran.webp" alt="" draggable="false"
+            class="absolute inset-0 h-full w-full select-none [filter:brightness(1.55)_sepia(0.15)_drop-shadow(0_1.2cqw_1.6cqw_rgb(0_0_0/0.7))]" />
+          <svg viewBox="0 0 520 570" class="absolute inset-0 h-full w-full [filter:drop-shadow(0.25cqw_0.35cqw_0.2cqw_rgb(0_0_0/0.55))]">
+            <g data-aiguille="heure">
+              <path d="M-7 20 L-5 0 Q-12 -46 0 -92 Q12 -46 5 0 L7 20 Z" fill="#1d140d" />
+              <circle cx="0" cy="-58" r="9" fill="none" stroke="#1d140d" stroke-width="4" />
+            </g>
+            <g data-aiguille="minute">
+              <path d="M-4 28 L-3 0 Q-6 -78 0 -134 Q6 -78 3 0 L4 28 Z" fill="#1d140d" />
+            </g>
+            <circle cx="${CENTRE.x}" cy="${CENTRE.y}" r="9" fill="#2b1d12" stroke="#b8935a" stroke-width="2" />
+          </svg>
+        </div>
+        <div class="flex items-center gap-[3cqw] text-[1.1cqw] tracking-[0.3em] uppercase">
+          <div class="flex items-center gap-[0.9cqw]">
+            ${bouton('heure-', '‹', 'Reculer d’une heure')}
+            <span class="w-[7cqw] text-center">Heures</span>
+            ${bouton('heure+', '›', 'Avancer d’une heure')}
+          </div>
+          <div class="flex items-center gap-[0.9cqw]">
+            ${bouton('minute-', '‹', 'Reculer de 5 minutes')}
+            <span class="w-[7cqw] text-center">Minutes</span>
+            ${bouton('minute+', '›', 'Avancer de 5 minutes')}
+          </div>
+        </div>
+        <button data-action="valider" class="cursor-pointer border border-amber-100/40 px-[2.4cqw] py-[0.8cqw] text-[1.1cqw] tracking-[0.3em] uppercase transition-[letter-spacing,background-color] duration-500 hover:bg-amber-100/10 hover:tracking-[0.4em]">
+          Arrêter le temps
+        </button>
       </div>`
     room.append(panneau)
 
-    function tournerAiguilles() {
-      const tourner = (id, angle) =>
-        panneau.querySelector(id).setAttribute('transform', `rotate(${angle} 50 50)`)
-      tourner('#aiguille-heure', heure * 30 + minute / 2)
-      tourner('#aiguille-minute', minute * 6)
+    const cadran = panneau.querySelector('[data-horloge]')
+    const aiguilleHeure = panneau.querySelector('[data-aiguille="heure"]')
+    const aiguilleMinute = panneau.querySelector('[data-aiguille="minute"]')
+
+    // Angles cumulés (sans revenir à 0 après un tour) pour que les aiguilles
+    // tournent toujours dans le sens du réglage
+    const angles = { heure: 0, minute: 0 }
+    function angleVoulu(nom) {
+      return nom === 'heure' ? (heure % 12) * 30 + minute / 2 : minute * 6
+    }
+    function poser() {
+      aiguilleHeure.setAttribute('transform', `translate(${CENTRE.x} ${CENTRE.y}) rotate(${angles.heure})`)
+      aiguilleMinute.setAttribute('transform', `translate(${CENTRE.x} ${CENTRE.y}) rotate(${angles.minute})`)
+    }
+    function tournerAiguilles(animer = true) {
+      const cible = {}
+      for (const nom of ['heure', 'minute']) {
+        // Plus court chemin vers le nouvel angle
+        const ecart = ((((angleVoulu(nom) - angles[nom]) % 360) + 540) % 360) - 180
+        cible[nom] = angles[nom] + ecart
+      }
+      gsap.to(angles, { ...cible, duration: animer ? 0.45 : 0, ease: 'back.out(2.2)', onUpdate: poser })
     }
 
     function valider() {
       porteOuverte = heure === SOLUTION.heure && minute === SOLUTION.minute
       if (porteOuverte) {
-        panneau.classList.add('hidden')
+        gsap.timeline()
+          .to(cadran, { scale: 1.04, filter: 'brightness(1.35)', duration: 0.5, ease: 'power2.out' })
+          .to(panneau, { opacity: 0, duration: 0.6, delay: 0.3, onComplete: () => panneau.classList.replace('grid', 'hidden') })
+          .set(panneau, { opacity: 1 })
         afficherMessage('Un déclic. À gauche, la lumière frémit.')
       } else {
+        gsap.fromTo(cadran, { rotation: -3 }, { rotation: 0, duration: 0.6, ease: 'elastic.out(1.2, 0.3)' })
         afficherMessage("Rien ne bouge. Ce n'est pas la bonne heure.")
       }
     }
 
-    // Un seul écouteur pour les 4 boutons : data-action dit lequel a été cliqué
+    // Un seul écouteur pour tous les boutons : data-action dit lequel a été cliqué
     panneau.addEventListener('click', (e) => {
-      const action = e.target.dataset.action
-      if (action === 'heure') heure = (heure % 12) + 1
-      if (action === 'minute') minute = (minute + 5) % 60
-      if (action === 'fermer') panneau.classList.add('hidden')
+      if (e.target === panneau) return panneau.classList.replace('grid', 'hidden') // clic à côté
+      const action = e.target.closest('[data-action]')?.dataset.action
+      if (!action) return
+      if (action === 'heure+') heure = (heure % 12) + 1
+      if (action === 'heure-') heure = ((heure + 10) % 12) + 1
+      if (action === 'minute+') minute = (minute + 5) % 60
+      if (action === 'minute-') minute = (minute + 55) % 60
+      if (action === 'fermer') panneau.classList.replace('grid', 'hidden')
       if (action === 'valider') valider()
-      tournerAiguilles()
+      if (action.startsWith('heure') || action.startsWith('minute')) {
+        bruitage('clic')
+        tournerAiguilles()
+      }
     })
 
-    tournerAiguilles()
+    tournerAiguilles(false)
   }
 
   afficherRooms([murDHorloges, salle], 0, 'La salle des horloges')

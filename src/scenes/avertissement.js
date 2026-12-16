@@ -22,7 +22,7 @@ export function avertissement(terminer) {
       </p>
       <p class="text-[clamp(0.95rem,1.15vw,1.15rem)] leading-relaxed text-[#e9e4dc]/85">
         <strong class="font-semibold text-[#e9e4dc]">Public averti.</strong>
-        Cauchemars, paralysie du sommeil, créatures, apparitions brusques :
+        Cauchemars, créatures, apparitions brusques :
         l'expérience est pensée pour mettre mal à l'aise. Elle est déconseillée aux plus jeunes.
       </p>
       <p class="text-[clamp(0.85rem,1vw,1rem)] leading-relaxed text-[#e9e4dc]/55">
