@@ -1,6 +1,7 @@
 import gsap from 'gsap'
 import { afficherRooms, afficherMessage, placer, reussir } from '../engine/scenes.js'
 import { ambiance, bruitage } from '../engine/son.js'
+import { ajouterItem, dessinerItem, possedeItem, retirerItem } from '../engine/inventory.js'
 import { TEXTES, TEXTES_TERMINAL } from '../textes.js'
 
 const T = TEXTES.bureau
@@ -157,22 +158,112 @@ export function bureau(terminer) {
   let voyant = null // voyant rouge du boîtier, éteint tant que mdp.txt n'a pas été lu
   let codeLu = false // devient vrai à la première lecture de mdp.txt (et le reste)
 
+  let oeilVu = false
+  let grognementJoue = false
+  let cameraVue = false
+  let cameraPosee = false
+  let courant = false
+  let premiereVisite = true
+
+  function placerCamera(room, escalier) {
+    const support = document.createElement('button')
+    support.className = 'absolute w-[6.64%] -translate-x-1/2 -translate-y-1/2'
+    support.style.cursor = escalier ? 'default' : 'pointer'
+    support.style.left = escalier ? '41%' : '45.3%'
+    support.style.top = escalier ? '12.5%' : '60%'
+    const camera = dessinerItem('camera')
+    camera.className = 'block w-full'
+    camera.draggable = false
+    camera.style.transform = escalier ? 'rotate(27deg) scaleX(-1)' : 'rotate(40deg)'
+    support.append(camera)
+    room.append(support)
+
+    if (cameraPosee) {
+      support.disabled = true
+      return
+    }
+    support.setAttribute('aria-label', escalier ? 'Installer la caméra' : 'Ramasser la caméra')
+    // Garder la surface cliquable, sans silhouette ni indice au survol.
+    if (escalier) camera.style.visibility = 'hidden'
+    support.addEventListener('click', () => {
+      if (escalier) {
+        if (!possedeItem('camera')) return
+        retirerItem('camera')
+        cameraPosee = true
+        support.disabled = true
+        camera.style.visibility = 'visible'
+        afficherMessage(T.installation)
+      } else {
+        ajouterItem('camera')
+        support.remove()
+        afficherMessage(T.camera)
+      }
+      bruitage('clic')
+    })
+  }
+
   const retourPoste = () => afficherRooms([poste])
   const vueFenetre = {
     nom: 'Bureau - Fenêtre',
     image: 'img/bureau/window.png',
+    preparer(room) {
+      if (!oeilVu || cameraPosee || possedeItem('camera')) return
+      placerCamera(room, false)
+      if (!cameraVue) afficherMessage(T.cameraApparue)
+      cameraVue = true
+    },
     fleches: { gauche: retourPoste },
   }
   const escalier = {
     nom: 'Bureau - Escalier',
     image: 'img/bureau/staircase.png',
+    preparer(room) {
+      if (cameraPosee || (oeilVu && possedeItem('camera'))) placerCamera(room, true)
+    },
     fleches: { gauche: () => afficherRooms([localElectrique]), droite: retourPoste },
   }
   const localElectrique = {
     nom: 'Bureau - Local électrique',
-    image: 'img/bureau/electric_room_eye.png',
-    fleches: { droite: () => afficherRooms([escalier]) },
+    get image() {
+      return cameraPosee ? 'img/bureau/electric_room.png' : 'img/bureau/electric_room_eye.png'
+    },
+    fleches: {
+      droite() {
+        if (oeilVu && !grognementJoue) {
+          grognementJoue = true
+          bruitage('grognement')
+        }
+        afficherRooms([escalier])
+      },
+    },
     preparer(room) {
+      const bouton = placer(document.createElement('button'), {
+        x: 50.9, y: 54.8, largeur: 3.2, hauteur: 5.7,
+      })
+      bouton.className = 'rounded-full enabled:cursor-pointer enabled:hover:ring-2 enabled:hover:ring-white/60 disabled:bg-black/50'
+      bouton.setAttribute('aria-label', 'Rétablir le courant')
+      bouton.disabled = courant
+      let refus
+      bouton.addEventListener('click', () => {
+        if (!cameraPosee) {
+          if (refus?.playState === 'running') return
+          afficherMessage(T.boutonBloque)
+          refus = bouton.animate([
+            { boxShadow: '0 0 0 0 transparent' },
+            { boxShadow: '0 0 2cqw 0.8cqw #ff1717', backgroundColor: '#ff2525' },
+            { boxShadow: '0 0 0 0 transparent' },
+          ], { duration: 420, iterations: 2 })
+          return
+        }
+        courant = true
+        bouton.disabled = true
+        bruitage('ecran-allume')
+        afficherMessage(T.courant)
+      })
+      room.append(bouton)
+      if (cameraPosee) return
+      if (!oeilVu) afficherMessage(T.oeil)
+      oeilVu = true
       // Coordonnées de l’iris sur le décor 16:9 réduit à 800 × 450.
       const oeil = { x: 591, y: 133, diametre: 64, course: 35 }
       const pupille = document.createElement('div')
@@ -201,8 +292,8 @@ export function bureau(terminer) {
     image: 'img/bureaux.webp',
     fleches: { gauche: () => afficherRooms([escalier]), droite: () => afficherRooms([vueFenetre]) },
     zones: [
-      { nom: 'Terminal', ...TERMINAL, action: ouvrirTerminal },
-      { nom: 'Boîtier', ...BOITIER, action: ouvrirClavier },
+      { nom: 'Terminal', ...TERMINAL, action: () => courant ? ouvrirTerminal() : afficherMessage(T.arrivee) },
+      { nom: 'Boîtier', ...BOITIER, action: () => courant ? ouvrirClavier() : afficherMessage(T.arrivee) },
     ],
     preparer(room) {
       // Calque à la taille de l'image (en pixels de bureaux.webp), réduit à la taille de la room :
@@ -217,6 +308,14 @@ export function bureau(terminer) {
       })
       redimensionner.observe(room)
       ecrans = ECRANS.map((coins) => creerEcran(calque, coins))
+      if (!courant) {
+        const noir = placer(document.createElement('div'), TERMINAL)
+        noir.className = 'pointer-events-none bg-neutral-950'
+        room.append(noir)
+        if (premiereVisite) afficherMessage(T.arrivee)
+        premiereVisite = false
+        return () => redimensionner.disconnect()
+      }
       // Restaurer le mur sans rejouer les flashs et les sons à chaque retour.
       for (const numero of ORDRE_ALLUMAGE.slice(0, avancement)) {
         const ecran = ecrans[numero - 1]
@@ -230,7 +329,6 @@ export function bureau(terminer) {
 
       if (lignes.length === 0) {
         afficher(...TEXTES_TERMINAL.bienvenue)
-        afficherMessage(T.arrivee)
       } else {
         afficher()
       }
@@ -258,8 +356,8 @@ export function bureau(terminer) {
     cadre.style.transform = perspective(coins, largeur, hauteur)
 
     const brouillage = document.createElement('div')
-    brouillage.className = 'no-signal absolute inset-0'
-    brouillage.innerHTML = '<span>NO SIGNAL</span>'
+    brouillage.className = courant ? 'no-signal absolute inset-0' : 'absolute inset-0 bg-neutral-950'
+    if (courant) brouillage.innerHTML = '<span>NO SIGNAL</span>'
 
     const flash = document.createElement('div')
     flash.className = 'absolute inset-0 bg-white opacity-0'
