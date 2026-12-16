@@ -59,7 +59,7 @@ export function horloge(terminer) {
     ],
     preparer(room) {
       ajouterHorlogeAmo(room)
-      afficherMessage("Presque toutes les horloges ont perdu leurs aiguilles. Trois s'accrochent encore au temps.")
+      afficherMessage("Ces horloges ont fondu... Seulement trois ont encore des aiguilles...")
     },
   }
 

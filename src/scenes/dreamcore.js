@@ -45,6 +45,7 @@ export function dreamcore(terminer) {
   const ordre = tirerOrdre()
   let etape = 0
   let premiereVisite = true
+  let premiereEntreeMaison = true
   let mannequinAuSol = false
   let mannequinOuvert = false
 
@@ -89,6 +90,7 @@ export function dreamcore(terminer) {
         etape = correct ? etape + 1 : 0
         room.inert = !correct || etape === ordre.length
         bouton.hidden = true
+        bruitage('ballon')
         explosion(room, ballon)
 
         if (!correct) {
@@ -117,6 +119,11 @@ export function dreamcore(terminer) {
     image: 'img/dreamcore/inside.webp',
     fleches: { gauche: () => afficherRooms([dehors]) },
     preparer(room) {
+      if (premiereEntreeMaison) {
+        premiereEntreeMaison = false
+        afficherMessage('... je ne devrais pas rester ici trop longtemps.')
+      }
+
       function montrerCode() {
         const ouvert = document.createElement('div')
         ouvert.className = 'pointer-events-none absolute left-[21.4%] top-[62%] h-[45%] w-[62%]'
@@ -239,7 +246,7 @@ export function dreamcore(terminer) {
       bouton.addEventListener('click', () => {
         ajouterItem('couteau')
         bouton.remove()
-        afficherMessage('Couteau ajouté à l’inventaire.')
+        afficherMessage("Il est écrit sur la lame que ce couteau sert à ouvrir les corps...")
       })
       room.append(bouton)
     },

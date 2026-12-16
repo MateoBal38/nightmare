@@ -6,7 +6,7 @@ const QUESTION = "Mot... Homme enterré ?"
 const MOTS = ['Ombre', 'Présence', 'Flou', 'Murmure', 'Silence', 'Reflet', 'Écho', 'Cendre', 'Cauchemar', 'Oubli']
 const BON_ETAGE = 6
 const TEXTE_ARRIVEE = 'Cet endroit me terrifie… Je devrais aller voir cette lumière qui clignote.'
-const TEXTE_PAPIER = 'On dirait une bombe de peinture noire...'
+const TEXTE_PAPIER = 'On dirait une bombe de peinture noire... Il y avait des graffitis sur le parking...'
 const texteArbre = mot => `« ${mot}. »`
 const TEXTE_PANNEAU = 'Cette chose me fixe sans bouger...'
 const INDICE = '« Retourne dans la rue. Regarde de plus près le panneau P et compte. »'
@@ -152,6 +152,7 @@ export function metropolis(terminer) {
     dialogue.showModal()
   }
 
+  let premiereVisitePanneau = true
   const panneau = {
     nom: 'Metropolis - Panneau de parking',
     image: 'img/metropolis/parking_sign.webp',
@@ -167,7 +168,13 @@ export function metropolis(terminer) {
         action: () => afficherMessage(TEXTE_PANNEAU),
       },
     ],
-    preparer: ajouterObscurite,
+    preparer(room) {
+      ajouterObscurite(room)
+      if (premiereVisitePanneau) {
+        premiereVisitePanneau = false
+        afficherMessage("On dirait qu'il y a quelque chose d'accroché derrière le panneau...")
+      }
+    },
     fleches: { gauche: retourRue },
   }
 

@@ -42,6 +42,7 @@ export const BRUITAGES = {
   // Le grésillement dure 8 s : on ne garde que le temps du visage à l'écran
   jumpscare: { son: 'gresillement', volume: 0.5, duree: 1.2, unique: true },
   victoire: { son: 'yay', volume: 0.7, unique: true },
+  ballon: { son: 'balloon_pop', volume: 0.6 },
   // Dreamcore : couper la corde du mannequin, puis l'ouvrir
   corde: { son: 'couteau', volume: 0.8 },
   decoupe: { son: 'tranche', volume: 0.8 },
