@@ -23,7 +23,7 @@ export function pylone(terminer) {
     preparer() {
       if (premiereVisite) {
         premiereVisite = false
-        afficherMessage('Au loin, une lumière essaie de dire quelque chose.')
+        afficherMessage("C'est si vide... J'ai l'impression d'être observé...")
       }
     },
   }
@@ -45,6 +45,7 @@ export function pylone(terminer) {
       placer(ecran, { x: 32.2, y: 22.8, largeur: 32.2, hauteur: 28 })
       room.append(ecran)
       afficherSaisie()
+      afficherMessage('Ce lampadaire clignotait étrangement... Je devrais suivre la séquence à partir de la lumière rouge.')
     },
   }
 
