@@ -33,7 +33,7 @@ const FENETRE_REVE = { x: 1947, y: 860 }
 const FENETRE_NORMALE = { x: 1955, y: 855 }
 
 export function fin() {
-  // Les énigmes sont finies : on arrête le chrono (0 si on arrive ici par le menu 🐞)
+  // Les énigmes sont finies, on arrête le chrono.
   const duree = arreterChrono()
   // Page qui défile, et dedans une scène collée en haut de l'écran pendant le défilement
   const page = document.createElement('div')

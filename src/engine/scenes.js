@@ -18,7 +18,7 @@ let numero = 0
 // Première scène qui compte dans la barre de progression, et fonction appelée à chaque scène
 let debutPartie = 0
 let surScene = null
-// Change à chaque saut du menu debug : les anciennes scènes encore en cours
+// Change à chaque reprise de partie : les anciennes scènes encore en cours
 // (cinématique, minuteur de reussir...) ne peuvent alors plus lancer la suite
 let partie = 0
 
@@ -41,7 +41,7 @@ export function progression() {
   return Math.min(1, Math.max(0, (actuelle - debutPartie) / (derniere - debutPartie)))
 }
 
-// Démarre le jeu à partir de la scène numéro "depart" (utilisé par le menu debug)
+// Démarre ou reprend le jeu à partir de la scène numéro "depart".
 export function allerALaScene(depart) {
   partie++
   const cettePartie = partie

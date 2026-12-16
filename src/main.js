@@ -1,6 +1,5 @@
 import './style.css'
 import { enchainerScenes } from './engine/scenes.js'
-import { ajouterMenuDebug } from './engine/debug.js'
 import { jouerVideo } from './engine/video.js'
 import { ambiance } from './engine/son.js'
 import { ajouterHud } from './engine/hud.js'
@@ -65,18 +64,3 @@ addEventListener('pagehide', noterTemps)
 surveillerMobile()
 ajouterHud()
 enchainerScenes(scenes, { debut: DEBUT_PARTIE, surScene: noterScene })
-
-// Menu 🐞 en bas à gauche pour sauter directement à un cauchemar (toujours visible)
-ajouterMenuDebug(
-  {
-    Accueil: intro,
-    Prologue: prologue,
-    '1. Metropolis': metropolis,
-    '2. Bureau': bureau,
-    '3. Horloge': horloge,
-    '4. Pylône': pylone,
-    '5. Dreamcore': dreamcore,
-    Fin: fin,
-  },
-  scenes,
-)

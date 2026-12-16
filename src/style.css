@@ -1,9 +1,5 @@
 @import "tailwindcss";
 
-.debug-metropolis-eclaire .obscurite-metropolis {
-  display: none;
-}
-
 .lampadaire-metropolis {
   left: 86.9%;
   top: 68.9%;
@@ -67,7 +63,6 @@
   83% { mask-position: center, 51% 20%; opacity: 0.85; }
 }
 
-.debug-metropolis-eclaire :is(.lumiere-ascenseur, .lumiere-boutons) { display: none; }
 
 .touche-etage {
   position: absolute;

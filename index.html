@@ -17,6 +17,28 @@
       class="fixed top-4 right-4 z-40 grid size-24 grid-cols-2 place-items-center gap-1 rounded-lg border-2 border-white/60 bg-black/60 p-2"
     ></div>
 
+    <button
+      type="button"
+      popovertarget="credits"
+      class="fixed bottom-4 left-4 z-[60] cursor-pointer rounded-full bg-black/60 px-4 py-2 text-sm tracking-wider text-white/80 hover:bg-black/90 hover:text-white"
+    >Crédits</button>
+    <section
+      id="credits"
+      popover
+      aria-labelledby="titre-credits"
+      class="fixed inset-auto bottom-16 left-4 m-0 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-lg border border-white/25 bg-black/90 px-6 py-4 text-white"
+    >
+      <h2 id="titre-credits" class="mb-3 text-xs tracking-widest text-white/65 uppercase">Un jeu de</h2>
+      <ul class="space-y-1 font-serif text-lg">
+        <li>Matéo</li>
+        <li>Alexandre</li>
+        <li>Alexis</li>
+        <li>Angélique</li>
+        <li>Théo</li>
+        <li>MMI Production©</li>
+      </ul>
+    </section>
+
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>
