@@ -223,8 +223,7 @@ async function afficherRoom(
   const fond = video ? lecteurVideo(video) : document.createElement('img')
   fond.className = 'absolute inset-0 h-full w-full object-cover'
   if (video) {
-    Object.assign(fond, { muted: true, loop: true, autoplay: true, playsInline: true })
-    fond.play().catch(() => {})
+    Object.assign(fond, { muted: true, loop: true, preload: 'auto', playsInline: true })
   } else {
     fond.alt = ''
     fond.src = image
@@ -251,6 +250,19 @@ async function afficherRoom(
 
   cacherScene(() => {
     jeu.append(room)
+    if (video && fond.isConnected) {
+      // Le lecteur préchargé a pu être mis en pause en quittant la vue.
+      // Le relancer une fois remonté pour revoir le signal depuis le début.
+      fond.currentTime = 0
+      fond.play().catch(() => {
+        if (!room.isConnected) return
+        const reprendre = document.createElement('button')
+        reprendre.className = 'absolute bottom-[18%] left-1/2 -translate-x-1/2 cursor-pointer rounded bg-black/80 px-4 py-2'
+        reprendre.textContent = '▶ Relancer le signal'
+        reprendre.addEventListener('click', () => fond.play().then(() => reprendre.remove()).catch(() => {}))
+        room.append(reprendre)
+      })
+    }
     if (lieu) afficherLieu(lieu)
     document.querySelector('#inventory').hidden = false
     nettoyer = preparer?.(room) ?? null

@@ -184,12 +184,20 @@ export function bureau(terminer) {
     }
     support.setAttribute('aria-label', escalier ? 'Installer la caméra' : 'Ramasser la caméra')
     // Garder la surface cliquable, sans silhouette ni indice au survol.
-    if (escalier) camera.style.visibility = 'hidden'
+    let zonePose
+    if (escalier) {
+      camera.style.visibility = 'hidden'
+      // Étendre le clic jusqu'au boîtier mural sous la caméra sans déplacer l'image.
+      zonePose = document.createElement('span')
+      zonePose.className = 'absolute -inset-x-[55%] -top-[35%] -bottom-[125%]'
+      support.append(zonePose)
+    }
     support.addEventListener('click', () => {
       if (escalier) {
         if (!possedeItem('camera')) return
         retirerItem('camera')
         cameraPosee = true
+        zonePose.remove()
         support.disabled = true
         camera.style.visibility = 'visible'
         afficherMessage(T.installation)
